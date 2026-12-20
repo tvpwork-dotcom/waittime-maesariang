@@ -385,7 +385,7 @@
         '<td class="num">' + r.prov_count + '</td><td class="num">' + f1(r.prov_pct_all) + '% <span class="muted">(÷' + r.prov_den_all + ')</span></td><td class="num">' + (r.prov_pct_reported === null ? '–' : f1(r.prov_pct_reported) + '%') + ' <span class="muted">(÷' + r.prov_den_reported + ')</span></td>' +
         '<td class="num">' + r.region_count + '</td><td class="num">' + f1(r.region_pct_all) + '% <span class="muted">(÷' + r.region_den_all + ')</span></td><td class="num">' + (r.region_pct_reported === null ? '–' : f1(r.region_pct_reported) + '%') + ' <span class="muted">(÷' + r.region_den_reported + ')</span></td></tr>';
     }).join('');
-    var html = '<h2 class="section-title">ฉ. มาตรการลดเวลารอคอย <span class="tag">ข้อมูลรายงานล่าสุด ' + esc(m.updated_max || '–') + '</span></h2>' + cards +
+    var html = '<h2 class="section-title">ฉ. มาตรการลดเวลารอคอย <span class="tag">ข้อมูลรายงานล่าสุด ' + esc(m.updated_max || '–') + '</span></h2>' + measureBoard(pub) + cards +
       '<div class="main-grid">' +
       card('teal', 'col-12', 'ร้อยละของโรงพยาบาลที่รายงานว่าทำแต่ละมาตรการ', 'ตัวหาร = โรงพยาบาลที่ส่งรายงานหมวดนั้น · เครื่องหมาย ✔ หน้าชื่อ = แม่สะเรียงรายงานว่าทำ', legend([[pub.target.province_label, COLORS.prov], [pub.target.region_label, COLORS.region]]) + '<div class="chart-box" style="height:' + Math.max(520, rows.length * 34) + 'px"><canvas id="chMeasures" role="img" aria-label="กราฟมาตรการ"></canvas></div>' +
         analysisHtml(C.analyzeMeasures(pub)) +
@@ -398,6 +398,41 @@
         ds(pub.target.province_label, rows.map(function (r) { return r.prov_pct_reported; }), COLORS.prov),
         ds(pub.target.region_label, rows.map(function (r) { return r.region_pct_reported; }), COLORS.region)], { horizontal: true, unit: '%', max: 100 });
     } };
+  }
+
+  // ตารางมาตรการรายหมวด (แม่สะเรียง เทียบจังหวัด/เขต) พร้อมส่งออก Excel แบบตัวเลข
+  function measureBoard(pub) {
+    var S = C.measureSummary(pub);
+    if (!S) return '';
+    var pl = pub.target.province_label, rl = pub.target.region_label, colors = ['blue', 'purple', 'teal', 'orange'];
+    var mark = function (r) {
+      if (r.status === 'DONE') return '<span class="ms-yes" title="รายงานว่าดำเนินการ">✓</span>';
+      if (r.status === 'NOT_REPORTED') return '<span class="ms-na" title="ไม่ปรากฏในรายงาน">–</span>';
+      return '<span class="ms-no" title="ส่งรายงานหมวดนี้ แต่ไม่ได้เลือกข้อนี้">✗</span>' + (r.star ? '<span class="ms-star" title="รพ.ในจังหวัดทำแล้ว ≥ ' + S.star_pct + '%">★</span>' : '');
+    };
+    var nd = function (n, d, pct) { return d ? n + '/' + d + ' <span class="muted">(' + Math.round(pct) + '%)</span>' : '–'; };
+    var pc = function (v) { return v == null ? '–' : Math.round(v) + '%'; };
+    var xHead = '<tr><th>หมวด</th><th>ลำดับ</th><th>มาตรการ</th><th>แม่สะเรียง</th><th>ข้อที่จังหวัดทำ ≥ ' + S.star_pct + '%</th><th class="num">จังหวัด: รพ.ที่ทำ</th><th class="num">จังหวัด: รพ.ที่ส่งหมวดนี้</th><th class="num">จังหวัด %</th><th class="num">เขต: รพ.ที่ทำ</th><th class="num">เขต: รพ.ที่ส่งหมวดนี้</th><th class="num">เขต %</th></tr>';
+    var xRows = function (g) {
+      return g.rows.map(function (r, i) {
+        return '<tr><td>' + esc(g.full) + '</td><td class="num">' + (i + 1) + '</td><td>' + esc(r.label_full) + '</td><td>' + esc(C.MEASURE_STATUS[r.status]) + '</td><td>' + (r.star ? 'ใช่' : '') + '</td><td class="num">' + r.prov_n + '</td><td class="num">' + r.prov_d + '</td><td class="num">' + (r.prov_pct == null ? '' : r.prov_pct) + '</td><td class="num">' + r.region_n + '</td><td class="num">' + r.region_d + '</td><td class="num">' + (r.region_pct == null ? '' : r.region_pct) + '</td></tr>';
+      }).join('') + '<tr><td>' + esc(g.full) + '</td><td></td><td>รวมหมวด (' + g.items + ' ข้อ)</td><td>ทำ ' + g.hosp_done + ' ข้อ</td><td></td><td></td><td></td><td class="num">' + (g.prov_pct == null ? '' : g.prov_pct) + '</td><td></td><td></td><td class="num">' + (g.region_pct == null ? '' : g.region_pct) + '</td></tr>';
+    };
+    var boards = S.groups.map(function (g, gi) {
+      var id = 'tbMx_' + g.key;
+      var body = g.rows.map(function (r, i) {
+        return '<tr' + (r.status === 'DONE' ? ' class="ms-done"' : '') + '><td class="ms-no-col"><span class="ms-idx">' + (i + 1) + '</span></td><td title="' + esc(r.label_full) + '">' + esc(r.label) + '</td><td class="ms-c">' + mark(r) + '</td><td class="num">' + nd(r.prov_n, r.prov_d, r.prov_pct) + '</td><td class="num">' + nd(r.region_n, r.region_d, r.region_pct) + '</td></tr>';
+      }).join('');
+      var foot = '<tr class="ms-total"><td colspan="2">รวมหมวด (' + g.items + ' ข้อ)</td><td class="ms-c"><span class="ms-pill">' + (g.hosp_reported ? g.hosp_done + ' ข้อ (' + pc(g.hosp_pct) + ')' : 'ไม่ได้ส่งรายงาน') + '</span></td><td class="num"><b>' + pc(g.prov_pct) + '</b></td><td class="num"><b>' + pc(g.region_pct) + '</b></td></tr>';
+      var exp = '<table id="' + id + '" hidden><thead>' + xHead + '</thead><tbody>' + xRows(g) + '</tbody></table>';
+      return '<article class="card card-top-' + colors[gi % 4] + ' col-6 ms-card"><div class="card-head"><div><h3>' + esc(g.full) + '</h3><div class="card-sub">' + esc(pl) + ' ' + g.prov_hospitals + ' รพ. · ' + esc(rl) + ' ' + g.region_hospitals + ' รพ. ที่ส่งรายงานหมวดนี้</div></div><button type="button" class="source-btn" data-xlsx="' + id + '"><i class="fa-solid fa-file-excel"></i> ส่งออก Excel</button></div>' +
+        '<div class="table-wrap"><table class="ms-table"><thead><tr><th colspan="2">มาตรการ</th><th class="ms-c">แม่สะเรียง</th><th class="num">จังหวัด</th><th class="num">เขต</th></tr></thead><tbody>' + body + foot + '</tbody></table></div>' + exp + '</article>';
+    }).join('');
+    var t = S.total;
+    var allExp = '<table id="tbMxAll" hidden><thead>' + xHead + '</thead><tbody>' + S.groups.map(xRows).join('') + '<tr><td>รวมทุกหมวด</td><td></td><td>รวม ' + t.items + ' มาตรการ</td><td>ทำ ' + t.hosp_done + ' ข้อ (' + t.hosp_pct + '%)</td><td></td><td></td><td></td><td class="num">' + t.prov_pct + '</td><td></td><td></td><td class="num">' + t.region_pct + '</td></tr></tbody></table>';
+    var banner = '<div class="ms-banner"><i class="fa-solid fa-chart-column"></i><div>รวม ' + t.items + ' มาตรการ: <b>แม่สะเรียง ' + t.hosp_done + ' ข้อ (' + pc(t.hosp_pct) + ')</b> · ' + esc(pl) + ' ' + pc(t.prov_pct) + ' · ' + esc(rl) + ' ' + pc(t.region_pct) + '</div><button type="button" class="source-btn" data-xlsx="tbMxAll"><i class="fa-solid fa-file-excel"></i> ส่งออก Excel ทั้ง ' + t.items + ' มาตรการ</button></div>';
+    var note = '<div class="note-box"><b>วิธีอ่าน:</b> ✓ = แม่สะเรียงรายงานว่าดำเนินการ · ✗ = ส่งรายงานหมวดนี้แต่ไม่ได้เลือกข้อนี้ · ★ = แม่สะเรียงยังไม่ทำ แต่ รพ.ในจังหวัดที่ส่งรายงานทำแล้วตั้งแต่ ' + S.star_pct + '% ขึ้นไป · – = ไม่ปรากฏในรายงาน · ตัวเลข n/N = รพ.ที่ทำ / รพ.ที่ส่งรายงานหมวดนั้น (จังหวัดรวมแม่สะเรียง) · รวมหมวด = ข้อที่ทำทั้งหมด ÷ (รพ.ที่ส่ง × จำนวนข้อ) · เรียงข้อที่แม่สะเรียงทำก่อน แล้วตามร้อยละของจังหวัด</div>';
+    return '<div class="main-grid ms-grid">' + boards + '</div>' + banner + note + allExp;
   }
 
   // ---- ช. คุณภาพข้อมูล

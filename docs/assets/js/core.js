@@ -815,6 +815,44 @@ var WTCore = (function () {
     });
     return rows;
   }
+  /**
+   * ตารางสรุปมาตรการรายหมวด (แบบตารางนำเสนอ)
+   * ตัวหาร = รพ.ที่ส่งรายงานหมวดนั้น (จังหวัดรวมแม่สะเรียง) · รวมหมวด = ผลรวมข้อที่ทำ ÷ (รพ.ที่ส่ง × จำนวนข้อ)
+   * star = แม่สะเรียงยังไม่ทำ แต่ รพ.ในจังหวัดที่ส่งรายงานทำแล้ว ≥ starPct% (ข้อที่ทำได้ในบริบทจังหวัดเดียวกัน)
+   */
+  function measureSummary(pub, starPct) {
+    var m = pub && pub.measures;
+    if (!m) return null;
+    starPct = starPct == null ? 50 : starPct;
+    var all = measureRows(pub);
+    var tot = { items: 0, hosp_done: 0, prov_num: 0, prov_den: 0, region_num: 0, region_den: 0 };
+    var groups = MEASURE_CATALOG.map(function (g) {
+      var rows = all.filter(function (r) { return r.station === g.key; }).map(function (r) {
+        return { id: r.id, label: String(r.label).split(' — ')[0], label_full: r.label, status: r.hosp_status,
+          star: r.hosp_status !== 'DONE' && r.prov_pct_reported !== null && r.prov_pct_reported >= starPct,
+          prov_n: r.prov_count, prov_d: r.prov_den_reported, prov_pct: r.prov_pct_reported,
+          region_n: r.region_count, region_d: r.region_den_reported, region_pct: r.region_pct_reported };
+      });
+      rows.sort(function (a, b) {
+        var da = a.status === 'DONE' ? 1 : 0, db = b.status === 'DONE' ? 1 : 0;
+        if (da !== db) return db - da;
+        return (b.prov_pct || 0) - (a.prov_pct || 0) || (b.region_pct || 0) - (a.region_pct || 0);
+      });
+      var n = rows.length, done = rows.filter(function (r) { return r.status === 'DONE'; }).length;
+      var pn = rows.reduce(function (a, r) { return a + (r.prov_n || 0); }, 0), pd = (rows[0] ? rows[0].prov_d : 0) * n;
+      var rn = rows.reduce(function (a, r) { return a + (r.region_n || 0); }, 0), rd = (rows[0] ? rows[0].region_d : 0) * n;
+      var reported = !!(m.hosp[g.key] && m.hosp[g.key].reported);
+      tot.items += n; tot.hosp_done += done; tot.prov_num += pn; tot.prov_den += pd; tot.region_num += rn; tot.region_den += rd;
+      return { key: g.key, title: g.title, full: g.full, rows: rows, items: n, hosp_reported: reported,
+        hosp_done: done, hosp_pct: n ? round1(done / n * 100) : null,
+        prov_hospitals: rows[0] ? rows[0].prov_d : 0, region_hospitals: rows[0] ? rows[0].region_d : 0,
+        prov_pct: pd ? round1(pn / pd * 100) : null, region_pct: rd ? round1(rn / rd * 100) : null };
+    });
+    return { groups: groups, star_pct: starPct, updated_max: m.updated_max || null,
+      total: { items: tot.items, hosp_done: tot.hosp_done, hosp_pct: tot.items ? round1(tot.hosp_done / tot.items * 100) : null,
+        prov_pct: tot.prov_den ? round1(tot.prov_num / tot.prov_den * 100) : null,
+        region_pct: tot.region_den ? round1(tot.region_num / tot.region_den * 100) : null } };
+  }
   function analyzeMeasures(pub) {
     var m = pub.measures;
     if (!m) return [{ t: 'ไม่มีข้อมูลมาตรการ', x: '', tone: 'warn' }];
@@ -869,7 +907,7 @@ var WTCore = (function () {
     normalizePerformance: normalizePerformance, findDuplicateKeys: findDuplicateKeys,
     aggregateMeasures: aggregateMeasures, hospitalMeasureStatus: hospitalMeasureStatus,
     buildPublicSummary: buildPublicSummary,
-    areaComparison: areaComparison, yearComparison: yearComparison, erComparison: erComparison, measureRows: measureRows,
+    areaComparison: areaComparison, yearComparison: yearComparison, erComparison: erComparison, measureRows: measureRows, measureSummary: measureSummary,
     analyzeArea: analyzeArea, analyzeYear: analyzeYear, analyzeEr: analyzeEr, analyzeMeasures: analyzeMeasures,
     executiveHighlights: executiveHighlights, completeness: completeness, fmt1: fmt1, signed: signed
   };

@@ -240,3 +240,20 @@ test('วันที่เวลาไทยและชื่อเดือ�
   assert.equal(C.fiscalYearOfMonth('2026-10'), 2570);
   assert.equal(C.fiscalYearOfMonth('2026-09'), 2569);
 });
+
+test('measureSummary: ตารางมาตรการรายหมวด รวมหมวด = ผลรวมข้อที่ทำ ÷ (รพ.ที่ส่ง × จำนวนข้อ) และดาว = ยังไม่ทำแต่จังหวัด ≥ 50%', () => {
+  const C = require('../shared/core.js');
+  const fs = require('fs');
+  const pub = JSON.parse(fs.readFileSync(require('path').join(__dirname, '../docs/data/public-summary.json'), 'utf8'));
+  const S = C.measureSummary(pub);
+  assert.ok(S, 'ต้องมีข้อมูลมาตรการในไฟล์ตัวอย่าง');
+  assert.strictEqual(S.total.items, 26);
+  S.groups.forEach(g => {
+    const pn = g.rows.reduce((a, r) => a + r.prov_n, 0);
+    if (g.prov_hospitals) assert.strictEqual(g.prov_pct, Math.round(pn / (g.prov_hospitals * g.items) * 1000) / 10);
+    g.rows.forEach(r => assert.strictEqual(r.star, r.status !== 'DONE' && r.prov_pct !== null && r.prov_pct >= 50));
+    const firstNotDone = g.rows.findIndex(r => r.status !== 'DONE');
+    if (firstNotDone >= 0) assert.ok(g.rows.slice(firstNotDone).every(r => r.status !== 'DONE'), 'ข้อที่ทำต้องเรียงก่อน');
+  });
+  assert.strictEqual(S.total.hosp_done, S.groups.reduce((a, g) => a + g.hosp_done, 0));
+});
