@@ -9,6 +9,7 @@
   var COLORS = { hosp: '#8B5CF6', hospPrev: '#C4B5FD', prov: '#14B8A6', region: '#F59E0B', good: '#0D9488', bad: '#DC2626', neutral: '#94A3B8' };
   var TABS = [
     { id: 'exec', icon: 'fa-gauge-high', t: 'สรุปผู้บริหาร', s: 'KPI จุดเด่น จุดที่ต้องเร่ง' },
+    { id: 'report', icon: 'fa-person-chalkboard', t: 'รายงานนำเสนอผู้บริหาร', s: '9 หน้า 16:9 พิมพ์/นำเสนอได้' },
     { id: 'area', icon: 'fa-map-location-dot', t: 'เทียบพื้นที่', s: 'แม่สะเรียง / จังหวัด / เขต' },
     { id: 'year', icon: 'fa-code-compare', t: 'แม่สะเรียงเทียบสองปี', s: 'ปีหลักเทียบปีก่อน' },
     { id: 'path', icon: 'fa-route', t: 'เส้นทาง OPD Lab X-ray ยา', s: 'เวลารอ vs เวลาบริการ' },
@@ -81,7 +82,8 @@
     state.tab = hash.tab || 'exec';
     state.year = hash.year && years.indexOf(hash.year) >= 0 ? hash.year : dy;
     state.base = hash.base && years.indexOf(hash.base) >= 0 ? hash.base : db;
-    state.period = 'ALL';
+    var ms = pub.data[String(state.year)] ? pub.data[String(state.year)].coverage.hosp_months : [];
+    state.period = hash.period && ms.indexOf(hash.period) >= 0 ? hash.period : 'ALL';
     renderHeader(err);
     buildFilters();
     buildTabs();
@@ -128,23 +130,34 @@
   }
   function buildTabs() {
     $('viewTabs').innerHTML = TABS.map(function (t, i) {
-      return '<button type="button" class="view-tab" role="tab" id="tab-' + t.id + '" data-tab="' + t.id + '" aria-selected="false"><span class="view-icon"><i class="fa-solid ' + t.icon + '"></i></span><span><b>' + 'กขคงจฉช'[i] + '. ' + esc(t.t) + '</b><small>' + esc(t.s) + '</small></span></button>';
+      return '<a class="view-tab" role="tab" id="tab-' + t.id + '" data-tab="' + t.id + '" href="' + esc(stateUrl(t.id)) + '" aria-selected="false"><span class="view-icon"><i class="fa-solid ' + t.icon + '"></i></span><span><b>' + 'กขคงจฉชซ'[i] + '. ' + esc(t.t) + '</b><small>' + esc(t.s) + '</small></span></a>';
     }).join('');
   }
+  // สถานะหน้าเก็บใน query string (?tab=&y=&b=) เพื่อให้กด Enter ที่แถบที่อยู่ / รีเฟรช / เปิดลิงก์ที่คัดลอกไว้ แล้วได้แท็บเดิมพร้อมข้อมูลล่าสุด
+  // ยังอ่าน #tab=… แบบเดิมได้ (ลิงก์เก่า)
   function parseHash() {
     var o = {};
     location.hash.replace(/^#/, '').split('&').forEach(function (kv) { var p = kv.split('='); if (p[0]) o[p[0]] = decodeURIComponent(p[1] || ''); });
-    return { tab: TABS.some(function (t) { return t.id === o.tab; }) ? o.tab : null, year: Number(o.y) || null, base: Number(o.b) || null };
+    var q = new URLSearchParams(location.search);
+    ['tab', 'y', 'b', 'p'].forEach(function (k) { if (q.get(k)) o[k] = q.get(k); });
+    return { tab: TABS.some(function (t) { return t.id === o.tab; }) ? o.tab : null, year: Number(o.y) || null, base: Number(o.b) || null, period: /^\d{4}-\d{2}$/.test(o.p || '') ? o.p : null };
   }
-  function writeHash() { try { history.replaceState(null, '', '#tab=' + state.tab + '&y=' + state.year + '&b=' + state.base); } catch (e) { /* file:// */ } }
+  function stateUrl(tab) {
+    var q = new URLSearchParams(location.search);
+    q.set('tab', tab || state.tab); q.set('y', state.year); q.set('b', state.base); q.delete('t');
+    if (state.period && state.period !== 'ALL') q.set('p', state.period); else q.delete('p');
+    return location.pathname + '?' + q.toString();
+  }
+  function writeHash() { try { if (location.pathname + location.search !== stateUrl() || location.hash) history.replaceState(null, '', stateUrl()); } catch (e) { /* file:// */ } }
 
   // ------------------------------------------------------------ render
   function destroyCharts() { Object.keys(charts).forEach(function (k) { charts[k].destroy(); }); charts = {}; }
   function renderAll() {
     destroyCharts();
     updateRoundPills();
-    document.querySelectorAll('.view-tab').forEach(function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-tab') === state.tab)); });
-    var fn = { exec: renderExec, area: renderArea, year: renderYear, path: renderPath, er: renderEr, measures: renderMeasures, quality: renderQuality }[state.tab];
+    document.querySelectorAll('.view-tab').forEach(function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-tab') === state.tab)); b.setAttribute('href', stateUrl(b.getAttribute('data-tab'))); });
+    var fn = { report: renderReport, exec: renderExec, area: renderArea, year: renderYear, path: renderPath, er: renderEr, measures: renderMeasures, quality: renderQuality }[state.tab];
+    document.body.classList.toggle('tab-report', state.tab === 'report');
     var html = fn();
     $('content').innerHTML = '<section class="section active" id="sec-' + state.tab + '" role="tabpanel" aria-labelledby="tab-' + state.tab + '">' + html.html + '</section>';
     if (html.after) html.after();
@@ -163,6 +176,12 @@
   }
   function tableBox(id, title, headHtml, bodyHtml, open) {
     return '<details class="data-table-box"' + (open === false ? '' : ' open') + '><summary><span><i class="fa-solid fa-table"></i> ' + esc(title) + '</span><button type="button" class="source-btn" data-xlsx="' + id + '"><i class="fa-solid fa-file-excel"></i> ส่งออก Excel</button></summary><div class="table-wrap dt-wrap"><table id="' + id + '"><thead>' + headHtml + '</thead><tbody>' + bodyHtml + '</tbody></table></div></details>';
+  }
+
+  // ---- ข. รายงานนำเสนอผู้บริหาร 9 หน้า (report.js)
+  function renderReport() {
+    if (!window.WTReport) return { html: '<div class="state-box err">โหลดส่วนรายงานไม่ได้ กรุณากด "โหลดใหม่"</div>' };
+    return window.WTReport.render(state.pub, state.year, state.base, C);
   }
 
   // ---- ก. สรุปผู้บริหาร
@@ -216,7 +235,7 @@
   function lab(k) { return C.findIndicator(k).label; }
   function ds(label, data, color) { return { label: label, data: data, backgroundColor: color, borderColor: color, borderRadius: 6, maxBarThickness: 38 }; }
 
-  // ---- ข. เทียบพื้นที่
+  // ---- ค. เทียบพื้นที่
   function renderArea() {
     var pub = state.pub, y = state.year, rows = C.areaComparison(pub, y, state.period), d = cur();
     var body = rows.map(function (r) {
@@ -225,7 +244,7 @@
     }).join('');
     var head = '<tr><th>ตัวชี้วัด</th><th class="num">แม่สะเรียง (นาที)</th><th class="num">n</th><th class="num">' + esc(pub.target.province_label) + '</th><th class="num">n</th><th class="num">' + esc(pub.target.region_label) + '</th><th class="num">n</th><th class="num">ส่วนต่าง vs จังหวัด</th><th class="num">ส่วนต่าง vs เขต</th></tr>';
     var keys = rows.filter(function (r) { return r.key !== 'sum5'; }).map(function (r) { return r.key; });
-    var html = '<h2 class="section-title">ข. ปี ' + y + ' เทียบพื้นที่ <span class="tag">' + esc(periodText()) + '</span></h2>' +
+    var html = '<h2 class="section-title">ค. ปี ' + y + ' เทียบพื้นที่ <span class="tag">' + esc(periodText()) + '</span></h2>' +
       '<div class="main-grid">' +
       card('purple', 'col-12', 'แม่สะเรียงเทียบ ' + pub.target.province_label + ' และ ' + pub.target.region_label + ' ทุกตัวชี้วัด', 'ค่าเฉลี่ยถ่วงน้ำหนักด้วยจำนวนครั้งบริการ (นาที) · หน่วยบริการในจังหวัด ' + d.coverage.hospitals_prov + ' แห่ง · ในเขต ' + d.coverage.hospitals_region + ' แห่ง',
         legend([['แม่สะเรียง', COLORS.hosp], [pub.target.province_label, COLORS.prov], [pub.target.region_label, COLORS.region]]) + chartBox('chArea', true) +
@@ -241,7 +260,7 @@
     } };
   }
 
-  // ---- ค. เทียบสองปี
+  // ---- ง. เทียบสองปี
   function renderYear() {
     var pub = state.pub, y = state.year, b = state.base, rows = C.yearComparison(pub, y, b, state.period);
     var dc = cur(), db = pub.data[String(b)];
@@ -253,7 +272,7 @@
     var keys = rows.filter(function (r) { return r.key !== 'sum5'; }).map(function (r) { return r.key; });
     var same = y === b ? '<div class="banner info"><i class="fa-solid fa-circle-info"></i><div>ปีหลักและปีเปรียบเทียบเป็นปีเดียวกัน กรุณาเลือกปีเปรียบเทียบอื่น</div></div>' : '';
     var cov = '<div class="note-box"><b>ช่วงข้อมูล:</b> ปี ' + y + ' = ' + esc(C.monthsText(dc.coverage.hosp_months)) + ' (' + dc.coverage.hosp_months.length + ' เดือน) · ปี ' + b + ' = ' + esc(db ? C.monthsText(db.coverage.hosp_months) : '–') + ' (' + (db ? db.coverage.hosp_months.length : 0) + ' เดือน)' + (state.period !== 'ALL' ? ' · กำลังเทียบเดือน ' + esc(C.monthLabel(state.period)) + ' กับ ' + esc(C.monthLabel(rows[0].base_period)) : '') + '</div>';
-    var html = '<h2 class="section-title">ค. แม่สะเรียงเทียบสองปี <span class="tag">ปีงบ ' + y + ' เทียบ ' + b + '</span></h2>' + same +
+    var html = '<h2 class="section-title">ง. แม่สะเรียงเทียบสองปี <span class="tag">ปีงบ ' + y + ' เทียบ ' + b + '</span></h2>' + same +
       '<div class="main-grid">' +
       card('pink', 'col-12', 'รพ.แม่สะเรียง ปี ' + y + ' เทียบ ' + b, 'ส่วนต่าง = ปี ' + y + ' − ปี ' + b + ' · ร้อยละใช้ปี ' + b + ' เป็นตัวหาร', legend([['ปี ' + y, COLORS.hosp], ['ปี ' + b, COLORS.hospPrev]]) + chartBox('chYear', true) + cov +
         analysisHtml(C.analyzeYear(pub, y, b, state.period)) + tableBox('tbYear', 'ตารางค่าทั้งสองปี จำนวนข้อมูล ส่วนต่าง และร้อยละเปลี่ยนแปลง', head, body)) +
@@ -265,7 +284,7 @@
     } };
   }
 
-  // ---- ง. เส้นทาง OPD
+  // ---- จ. เส้นทาง OPD
   function renderPath() {
     var pub = state.pub, y = state.year, b = state.base, d = cur(), p = d.periods[state.period] || d.periods.ALL;
     var ar = C.areaComparison(pub, y, state.period), yr = C.yearComparison(pub, y, b, state.period);
@@ -283,7 +302,7 @@
     var head = '<tr><th>ตัวชี้วัด</th><th class="num">แม่สะเรียง ' + y + '</th><th class="num">' + esc(pub.target.province_label) + '</th><th class="num">' + esc(pub.target.region_label) + '</th><th class="num">ต่าง vs จังหวัด</th><th class="num">ต่าง vs เขต</th><th class="num">แม่สะเรียง ' + b + '</th><th class="num">ต่าง vs ปี ' + b + '</th></tr>';
     var sumNote = '<div class="note-box"><b>ทำไม "ผลรวมค่าเฉลี่ย 5 จุด" ไม่เท่ากับ "OPD รวมต่อครั้ง":</b> ผลรวม 5 จุดเป็นการบวกค่าเฉลี่ยของแต่ละจุด ซึ่งแต่ละจุดคำนวณจากจำนวนครั้งบริการที่ต่างกัน (เช่น คัดกรอง n ' + nfmt(p.hosp.screen_wait_avg.n) + ', พบแพทย์ n ' + nfmt(p.hosp.doctor_wait_avg.n) + ', ห้องยา n ' + nfmt(p.hosp.pharm_wait_avg.n) + ') และไม่รวมช่วงเดินทางระหว่างจุดหรือรอผล Lab/X-ray ส่วน OPD รวมต่อครั้งวัดจากเวลามาถึงจนเสร็จสิ้นต่อ visit เฉพาะ visit ที่มีเวลาครบ (n ' + nfmt(p.hosp.visit_all.n) + ') จึงใช้ฐานคำนวณต่างกันและไม่ควรนำมาเทียบกันโดยตรง</div>' +
       '<div class="note-box"><b>เวลารอ กับ เวลาให้บริการ:</b> เวลาคัดกรองและเวลาแพทย์ตรวจเป็นเวลาให้บริการ ระบบไม่ตีความว่าเวลาสั้นกว่าหมายถึงคุณภาพการรักษาที่ดีกว่า จึงไม่ใส่สีดี/แย่ให้ส่วนต่างของตัวชี้วัดกลุ่มนี้</div>';
-    var html = '<h2 class="section-title">ง. เส้นทาง OPD, Lab, X-ray และห้องยา <span class="tag">ปีงบ ' + y + ' · ' + esc(periodText()) + '</span></h2>' +
+    var html = '<h2 class="section-title">จ. เส้นทาง OPD, Lab, X-ray และห้องยา <span class="tag">ปีงบ ' + y + ' · ' + esc(periodText()) + '</span></h2>' +
       '<div class="main-grid">' +
       card('blue', 'col-12', 'เวลาเฉลี่ยแต่ละจุดบริการของแม่สะเรียง', '<span class="flag flag-wait">เวลารอ</span> <span class="flag flag-service">เวลาให้บริการ</span>', flow + sumNote) +
       card('purple', 'col-6', 'มุมมองเทียบพื้นที่: เวลา 5 จุดบริการ', 'แท่งซ้อนตามจุดบริการ (นาที) ความยาวรวม = ผลรวมค่าเฉลี่ย 5 จุด', chartBox('chPathStack') + '<div id="chPathStack_an"></div>') +
@@ -334,7 +353,7 @@
     return c;
   }
 
-  // ---- จ. ER
+  // ---- ฉ. ER
   function renderEr() {
     var pub = state.pub, y = state.year, b = state.base, d = cur(), rows = C.erComparison(pub, y, b);
     function cellEr(L, f) { if (!L || !L.n) return '<td class="num muted">ไม่มีเคส</td>'; if (L.suppressed) return '<td class="num"><span class="flag flag-hide">ซ่อน</span></td>'; return '<td class="num">' + f1(L[f]) + (L.low_n ? ' <span class="flag flag-low">n น้อย</span>' : '') + '</td>'; }
@@ -353,7 +372,7 @@
       '<tr><th class="num">เคส</th><th class="num">รอแพทย์</th><th class="num">LOS</th><th class="num">เคส</th><th class="num">รอแพทย์</th><th class="num">LOS</th><th class="num">เคส</th><th class="num">รอแพทย์</th><th class="num">LOS</th><th class="num">vs จังหวัด</th><th class="num">vs เขต</th><th class="num">เคส</th><th class="num">ต่าง LOS</th></tr>';
     function kp(label, T, color) { return '<div class="kpi" style="--kc:' + color + ';--kbg:#F8FAFC"><i class="fa-solid fa-stopwatch kpi-ico"></i><div class="kpi-title">LOS รวม ' + esc(label) + '</div><div class="kpi-value">' + (T.suppressed ? 'ซ่อน' : f1(T.los)) + '</div><div class="kpi-unit">นาที</div><div class="kpi-n">n = ' + nfmt(T.n) + ' ราย · รอแพทย์เฉลี่ย ' + (T.suppressed ? 'ซ่อน' : f1(T.wait)) + ' นาที</div></div>'; }
     var monthNote = state.period !== 'ALL' ? '<div class="banner info"><i class="fa-solid fa-circle-info"></i><div>ต้นทางไม่มีข้อมูล ER รายเดือน แท็บนี้จึงแสดงข้อมูลทั้งปีงบ ' + y + '</div></div>' : '';
-    var html = '<h2 class="section-title">จ. ห้องฉุกเฉิน ER <span class="tag">ปีงบ ' + y + ' (ทั้งปีที่มีข้อมูล)</span></h2>' + monthNote +
+    var html = '<h2 class="section-title">ฉ. ห้องฉุกเฉิน ER <span class="tag">ปีงบ ' + y + ' (ทั้งปีที่มีข้อมูล)</span></h2>' + monthNote +
       '<div class="kpi-grid">' + kp('แม่สะเรียง', t.h, COLORS.hosp) + kp(pub.target.province_label, t.p, COLORS.prov) + kp(pub.target.region_label, t.r, COLORS.region) + '</div>' +
       '<div class="main-grid">' +
       card('pink', 'col-12', 'LOS (เวลาอยู่ใน ER) แยกระดับคัดแยก', 'นาที · ระดับที่ n < ' + pub.policy.suppress_below + ' ซ่อนค่า และไม่จัดอันดับเมื่อ n < ' + pub.policy.low_n, legend([['แม่สะเรียง', COLORS.hosp], [pub.target.province_label, COLORS.prov], [pub.target.region_label, COLORS.region]]) + chartBox('chEr') +
@@ -369,10 +388,10 @@
     } };
   }
 
-  // ---- ฉ. มาตรการ
+  // ---- ช. มาตรการ
   function renderMeasures() {
     var pub = state.pub;
-    if (!pub.measures) return { html: '<h2 class="section-title">ฉ. มาตรการลดเวลารอคอย</h2><div class="state-box">ยังไม่มีข้อมูลมาตรการในชุดข้อมูลที่เผยแพร่</div>' };
+    if (!pub.measures) return { html: '<h2 class="section-title">ช. มาตรการลดเวลารอคอย</h2><div class="state-box">ยังไม่มีข้อมูลมาตรการในชุดข้อมูลที่เผยแพร่</div>' };
     var m = pub.measures, rows = C.measureRows(pub);
     var cards = '<div class="kpi-grid">' + C.MEASURE_CATALOG.map(function (g) {
       var hs = m.hosp[g.key], done = rows.filter(function (r) { return r.station === g.key && r.hosp_status === 'DONE'; }).length;
@@ -385,7 +404,7 @@
         '<td class="num">' + r.prov_count + '</td><td class="num">' + f1(r.prov_pct_all) + '% <span class="muted">(÷' + r.prov_den_all + ')</span></td><td class="num">' + (r.prov_pct_reported === null ? '–' : f1(r.prov_pct_reported) + '%') + ' <span class="muted">(÷' + r.prov_den_reported + ')</span></td>' +
         '<td class="num">' + r.region_count + '</td><td class="num">' + f1(r.region_pct_all) + '% <span class="muted">(÷' + r.region_den_all + ')</span></td><td class="num">' + (r.region_pct_reported === null ? '–' : f1(r.region_pct_reported) + '%') + ' <span class="muted">(÷' + r.region_den_reported + ')</span></td></tr>';
     }).join('');
-    var html = '<h2 class="section-title">ฉ. มาตรการลดเวลารอคอย <span class="tag">ข้อมูลรายงานล่าสุด ' + esc(m.updated_max || '–') + '</span></h2>' + measureBoard(pub) + cards +
+    var html = '<h2 class="section-title">ช. มาตรการลดเวลารอคอย <span class="tag">ข้อมูลรายงานล่าสุด ' + esc(m.updated_max || '–') + '</span></h2>' + measureBoard(pub) + cards +
       '<div class="main-grid">' +
       card('teal', 'col-12', 'ร้อยละของโรงพยาบาลที่รายงานว่าทำแต่ละมาตรการ', 'ตัวหาร = โรงพยาบาลที่ส่งรายงานหมวดนั้น · เครื่องหมาย ✔ หน้าชื่อ = แม่สะเรียงรายงานว่าทำ', legend([[pub.target.province_label, COLORS.prov], [pub.target.region_label, COLORS.region]]) + '<div class="chart-box" style="height:' + Math.max(520, rows.length * 34) + 'px"><canvas id="chMeasures" role="img" aria-label="กราฟมาตรการ"></canvas></div>' +
         analysisHtml(C.analyzeMeasures(pub)) +
@@ -435,7 +454,7 @@
     return '<div class="main-grid ms-grid">' + boards + '</div>' + banner + note + allExp;
   }
 
-  // ---- ช. คุณภาพข้อมูล
+  // ---- ซ. คุณภาพข้อมูล
   function renderQuality() {
     var pub = state.pub, src = pub.source;
     var cov = pub.years.map(function (y) {
@@ -449,7 +468,7 @@
     var comp = C.completeness(pub, state.year);
     var miss = comp.items.filter(function (i) { return i.status !== 'ok'; });
     var defs = pub.indicators.map(function (i) { return '<li><b>' + esc(i.label) + '</b> ' + kindFlag(i.kind) + ' — ' + esc(i.full) + '</li>'; }).join('');
-    var html = '<h2 class="section-title">ช. คุณภาพข้อมูลและแหล่งอ้างอิง</h2>' +
+    var html = '<h2 class="section-title">ซ. คุณภาพข้อมูลและแหล่งอ้างอิง</h2>' +
       '<div class="main-grid">' +
       card('blue', 'col-12', 'ข้อมูลชุดที่แสดง', '', '<div class="cover-grid">' +
         ci('ชุดข้อมูล', pub.batch_id || '–') + ci('วันเผยแพร่ล่าสุด', pub.published_at ? C.formatThaiDateTime(pub.published_at) : 'ยังไม่เผยแพร่') +
@@ -570,7 +589,16 @@
       Chart.defaults.color = '#475569';
       Chart.defaults.plugins.tooltip.padding = 10;
     }
-    $('viewTabs').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (!b || !state.pub) return; state.tab = b.getAttribute('data-tab'); renderAll(); });
+    // กดแท็บ = เปลี่ยน URL แล้วโหลดข้อมูลล่าสุดใหม่ (เหมือนรีเฟรช) · Ctrl/กลางเมาส์ = เปิดแท็บใหม่ตามปกติ
+    $('viewTabs').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-tab]'); if (!b || !state.pub) return;
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
+      e.preventDefault(); state.tab = b.getAttribute('data-tab');
+      try { history.pushState(null, '', stateUrl()); } catch (x) { /* file:// */ }
+      load();
+    });
+    window.addEventListener('popstate', function () { if (state.pub) load(); });
+    window.addEventListener('hashchange', function () { if (state.pub) load(); });
     $('viewTabs').addEventListener('keydown', function (e) {
       if (['ArrowRight', 'ArrowLeft'].indexOf(e.key) < 0 || !state.pub) return;
       var i = TABS.map(function (t) { return t.id; }).indexOf(state.tab); i = (i + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length;
