@@ -203,3 +203,4 @@ canvas{max-width:100%}
 @media(max-width:1000px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.flow-step:after{display:none}.two-col{grid-template-columns:1fr}}
 @media(max-width:760px){.brand-logo{display:none}.view-tabs{grid-template-columns:repeat(2,1fr)}.view-tab small{display:none}.chart-box.tall{height:420px}.kpi-value{font-size:1.45rem}}
 @media print{.section{display:block!important;break-before:page}.section:first-of-type{break-before:auto}.filters,.view-tabs,#banners .stale{display:none!important}}
+.btn[hidden]{display:none!important}a.btn{text-decoration:none}

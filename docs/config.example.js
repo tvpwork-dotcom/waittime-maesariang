@@ -8,5 +8,7 @@ window.DASHBOARD_CONFIG = {
   defaultYear: 2570,
   defaultBaseYear: 2569,
   // คีย์สำหรับเก็บข้อมูลชุดล่าสุดที่โหลดสำเร็จในเบราว์เซอร์ (ใช้แสดงเมื่อโหลดใหม่ไม่ได้)
-  cacheKey: 'wt-msr-last-good'
+  cacheKey: 'wt-msr-last-good',
+  // ลิงก์หน้าผู้ดูแล (URL /exec ของ GAS Web App) เว้นว่างเพื่อซ่อนปุ่ม
+  adminUrl: ''
 };

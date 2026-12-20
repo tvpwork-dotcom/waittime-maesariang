@@ -548,6 +548,9 @@
     $('homeBtn').addEventListener('click', goHome);
     $('homeFab').addEventListener('click', goHome);
     $('refreshBtn').addEventListener('click', load);
+    // ลิงก์หน้าผู้ดูแล (GAS Web App) ระบบตรวจสิทธิ์อีเมลฝั่งเซิร์ฟเวอร์ ลิงก์นี้ไม่ใช่ความลับ
+    var adm = String(CFG.adminUrl || '');
+    if (/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(adm)) { $('adminLink').href = adm; $('adminLink').hidden = false; }
     $('printBtn').addEventListener('click', function () { window.print(); });
     $('downloadBtn').addEventListener('click', downloadJson);
     window.addEventListener('scroll', updateHomeFab, { passive: true });
