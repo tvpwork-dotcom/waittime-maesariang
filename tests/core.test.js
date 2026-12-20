@@ -251,7 +251,7 @@ test('measureSummary: ตารางมาตรการรายหมวด 
   S.groups.forEach(g => {
     const pn = g.rows.reduce((a, r) => a + r.prov_n, 0);
     if (g.prov_hospitals) assert.strictEqual(g.prov_pct, Math.round(pn / (g.prov_hospitals * g.items) * 1000) / 10);
-    g.rows.forEach(r => assert.strictEqual(r.star, r.status !== 'DONE' && r.prov_pct !== null && r.prov_pct >= 50));
+    g.rows.forEach(r => { assert.strictEqual(r.prov_d, pub.measures.prov.hospitals_reported_any); assert.strictEqual(r.star, r.status !== 'DONE' && r.prov_n / r.prov_d * 100 >= 50); });
     const firstNotDone = g.rows.findIndex(r => r.status !== 'DONE');
     if (firstNotDone >= 0) assert.ok(g.rows.slice(firstNotDone).every(r => r.status !== 'DONE'), 'ข้อที่ทำต้องเรียงก่อน');
   });

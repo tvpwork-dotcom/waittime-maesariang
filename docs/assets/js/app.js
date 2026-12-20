@@ -412,7 +412,7 @@
     };
     var nd = function (n, d, pct) { return d ? n + '/' + d + ' <span class="muted">(' + Math.round(pct) + '%)</span>' : '–'; };
     var pc = function (v) { return v == null ? '–' : Math.round(v) + '%'; };
-    var xHead = '<tr><th>หมวด</th><th>ลำดับ</th><th>มาตรการ</th><th>แม่สะเรียง</th><th>ข้อที่จังหวัดทำ ≥ ' + S.star_pct + '%</th><th class="num">จังหวัด: รพ.ที่ทำ</th><th class="num">จังหวัด: รพ.ที่ส่งหมวดนี้</th><th class="num">จังหวัด %</th><th class="num">เขต: รพ.ที่ทำ</th><th class="num">เขต: รพ.ที่ส่งหมวดนี้</th><th class="num">เขต %</th></tr>';
+    var xHead = '<tr><th>หมวด</th><th>ลำดับ</th><th>มาตรการ</th><th>แม่สะเรียง</th><th>ข้อที่จังหวัดทำ ≥ ' + S.star_pct + '%</th><th class="num">จังหวัด: รพ.ที่ทำ</th><th class="num">จังหวัด: รพ.ที่ส่งรายงาน</th><th class="num">จังหวัด %</th><th class="num">เขต: รพ.ที่ทำ</th><th class="num">เขต: รพ.ที่ส่งรายงาน</th><th class="num">เขต %</th></tr>';
     var xRows = function (g) {
       return g.rows.map(function (r, i) {
         return '<tr><td>' + esc(g.full) + '</td><td class="num">' + (i + 1) + '</td><td>' + esc(r.label_full) + '</td><td>' + esc(C.MEASURE_STATUS[r.status]) + '</td><td>' + (r.star ? 'ใช่' : '') + '</td><td class="num">' + r.prov_n + '</td><td class="num">' + r.prov_d + '</td><td class="num">' + (r.prov_pct == null ? '' : r.prov_pct) + '</td><td class="num">' + r.region_n + '</td><td class="num">' + r.region_d + '</td><td class="num">' + (r.region_pct == null ? '' : r.region_pct) + '</td></tr>';
@@ -431,7 +431,7 @@
     var t = S.total;
     var allExp = '<table id="tbMxAll" hidden><thead>' + xHead + '</thead><tbody>' + S.groups.map(xRows).join('') + '<tr><td>รวมทุกหมวด</td><td></td><td>รวม ' + t.items + ' มาตรการ</td><td>ทำ ' + t.hosp_done + ' ข้อ (' + t.hosp_pct + '%)</td><td></td><td></td><td></td><td class="num">' + t.prov_pct + '</td><td></td><td></td><td class="num">' + t.region_pct + '</td></tr></tbody></table>';
     var banner = '<div class="ms-banner"><i class="fa-solid fa-chart-column"></i><div>รวม ' + t.items + ' มาตรการ: <b>แม่สะเรียง ' + t.hosp_done + ' ข้อ (' + pc(t.hosp_pct) + ')</b> · ' + esc(pl) + ' ' + pc(t.prov_pct) + ' · ' + esc(rl) + ' ' + pc(t.region_pct) + '</div><button type="button" class="source-btn" data-xlsx="tbMxAll"><i class="fa-solid fa-file-excel"></i> ส่งออก Excel ทั้ง ' + t.items + ' มาตรการ</button></div>';
-    var note = '<div class="note-box"><b>วิธีอ่าน:</b> ✓ = แม่สะเรียงรายงานว่าดำเนินการ · ✗ = ส่งรายงานหมวดนี้แต่ไม่ได้เลือกข้อนี้ · ★ = แม่สะเรียงยังไม่ทำ แต่ รพ.ในจังหวัดที่ส่งรายงานทำแล้วตั้งแต่ ' + S.star_pct + '% ขึ้นไป · – = ไม่ปรากฏในรายงาน · ตัวเลข n/N = รพ.ที่ทำ / รพ.ที่ส่งรายงานหมวดนั้น (จังหวัดรวมแม่สะเรียง) · รวมหมวด = ข้อที่ทำทั้งหมด ÷ (รพ.ที่ส่ง × จำนวนข้อ) · เรียงข้อที่แม่สะเรียงทำก่อน แล้วตามร้อยละของจังหวัด</div>';
+    var note = '<div class="note-box"><b>วิธีอ่าน:</b> ✓ = แม่สะเรียงรายงานว่าดำเนินการ · ✗ = ส่งรายงานหมวดนี้แต่ไม่ได้เลือกข้อนี้ · ★ = แม่สะเรียงยังไม่ทำ แต่ รพ.ในจังหวัดที่ส่งรายงานทำแล้วตั้งแต่ ' + S.star_pct + '% ขึ้นไป · – = ไม่ปรากฏในรายงาน · ตัวเลข n/N = รพ.ที่ทำ / รพ.ที่ส่งรายงานมาตรการ (หมวดใดก็ได้ จังหวัดรวมแม่สะเรียง) ถ้า รพ.ไม่ได้ส่งหมวดนั้นจะนับเป็นไม่ได้ทำ · รวมหมวด = ข้อที่ทำทั้งหมด ÷ (รพ.ที่ส่งรายงาน × จำนวนข้อ) · เรียงข้อที่แม่สะเรียงทำก่อน แล้วตามร้อยละของจังหวัด</div>';
     return '<div class="main-grid ms-grid">' + boards + '</div>' + banner + note + allExp;
   }
 

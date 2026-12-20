@@ -817,7 +817,8 @@ var WTCore = (function () {
   }
   /**
    * ตารางสรุปมาตรการรายหมวด (แบบตารางนำเสนอ)
-   * ตัวหาร = รพ.ที่ส่งรายงานหมวดนั้น (จังหวัดรวมแม่สะเรียง) · รวมหมวด = ผลรวมข้อที่ทำ ÷ (รพ.ที่ส่ง × จำนวนข้อ)
+   * ตัวหาร = รพ.ที่ส่งรายงานมาตรการ (หมวดใดก็ได้) จังหวัดรวมแม่สะเรียง · รพ.ที่ไม่ได้ส่งหมวดนั้นนับเป็น "ไม่ได้ทำ"
+   * รวมหมวด = ผลรวมข้อที่ทำ ÷ (รพ.ที่ส่งรายงาน × จำนวนข้อ)
    * star = แม่สะเรียงยังไม่ทำ แต่ รพ.ในจังหวัดที่ส่งรายงานทำแล้ว ≥ starPct% (ข้อที่ทำได้ในบริบทจังหวัดเดียวกัน)
    */
   function measureSummary(pub, starPct) {
@@ -825,13 +826,18 @@ var WTCore = (function () {
     if (!m) return null;
     starPct = starPct == null ? 50 : starPct;
     var all = measureRows(pub);
+    var maxRep = function (a) { return MEASURE_CATALOG.reduce(function (x, g) { return Math.max(x, a.stations[g.key] ? a.stations[g.key].reported : 0); }, 0); };
+    var PD = m.prov.hospitals_reported_any != null ? m.prov.hospitals_reported_any : maxRep(m.prov);
+    var RD = m.region.hospitals_reported_any != null ? m.region.hospitals_reported_any : maxRep(m.region);
+    var pct = function (n, d) { return d ? round1(n / d * 100) : null; };
     var tot = { items: 0, hosp_done: 0, prov_num: 0, prov_den: 0, region_num: 0, region_den: 0 };
     var groups = MEASURE_CATALOG.map(function (g) {
       var rows = all.filter(function (r) { return r.station === g.key; }).map(function (r) {
         return { id: r.id, label: String(r.label).split(' — ')[0], label_full: r.label, status: r.hosp_status,
-          star: r.hosp_status !== 'DONE' && r.prov_pct_reported !== null && r.prov_pct_reported >= starPct,
-          prov_n: r.prov_count, prov_d: r.prov_den_reported, prov_pct: r.prov_pct_reported,
-          region_n: r.region_count, region_d: r.region_den_reported, region_pct: r.region_pct_reported };
+          star: r.hosp_status !== 'DONE' && PD > 0 && r.prov_count / PD * 100 >= starPct,
+          prov_n: r.prov_count, prov_d: PD, prov_pct: pct(r.prov_count, PD),
+          region_n: r.region_count, region_d: RD, region_pct: pct(r.region_count, RD),
+          prov_station_reported: r.prov_den_reported, region_station_reported: r.region_den_reported };
       });
       rows.sort(function (a, b) {
         var da = a.status === 'DONE' ? 1 : 0, db = b.status === 'DONE' ? 1 : 0;
