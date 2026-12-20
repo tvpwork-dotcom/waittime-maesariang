@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="th"><head><base target="_top"><meta charset="utf-8">
+<style>body{font-family:"Noto Sans Thai","Segoe UI",Tahoma,sans-serif;background:#F0F4F8;color:#1E293B;display:grid;place-items:center;min-height:100vh;margin:0}
+.box{background:#fff;border:1px solid #E2E8F0;border-top:4px solid #EF4444;border-radius:12px;padding:24px 28px;max-width:520px;box-shadow:0 4px 15px rgba(0,0,0,.05)}
+h1{font-size:1.2rem;color:#B91C1C;margin:0 0 8px}p{margin:6px 0;color:#475569}</style></head>
+<body><div class="box">
+<h1>ไม่มีสิทธิ์เข้าถึงหน้าผู้ดูแล</h1>
+<? if (email) { ?><p>บัญชีที่ล็อกอิน: <b><?= email ?></b> ไม่อยู่ในรายชื่อผู้ดูแลระบบ</p>
+<? } else { ?><p>ระบบไม่สามารถยืนยันอีเมลของบัญชีที่ใช้อยู่ได้ จึงปฏิเสธการเข้าถึง</p><? } ?>
+<p>หากต้องการดูข้อมูล กรุณาเปิดหน้า Dashboard สาธารณะ หากเป็นผู้ดูแล ให้ติดต่อเจ้าของระบบเพื่อเพิ่มอีเมล</p>
+</div></body></html>

@@ -1,0 +1,10 @@
+node_modules/
+gas/.clasp.json
+.clasprc.json
+tests/ui/screenshots/
+tests/ui/last-ui-result.json
+# ข้อมูลจริงจากต้นทาง: ห้าม commit ขึ้น repo สาธารณะจนกว่าเจ้าของระบบอนุมัติ
+sample-data/real/
+sample-data/raw/*.json
+sample-data/raw/*.txt
+*.env

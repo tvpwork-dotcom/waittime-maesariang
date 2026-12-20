@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="app-version" content="version_261220160548">
+<meta name="description" content="แดชบอร์ดระยะเวลารอคอย OPD / ER โรงพยาบาลแม่สะเรียง จังหวัดแม่ฮ่องสอน เทียบจังหวัดและเขตสุขภาพที่ 1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com">
+<title>แดชบอร์ดระยะเวลารอคอย โรงพยาบาลแม่สะเรียง จังหวัดแม่ฮ่องสอน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="assets/css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0" defer></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+<script src="config.js" defer></script>
+<script src="assets/js/core.js" defer></script>
+<script src="assets/js/app.js" defer></script>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <div class="header-row">
+      <div class="brand">
+        <span class="brand-logo" aria-hidden="true"><i class="fa-solid fa-hourglass-half"></i></span>
+        <div>
+          <div class="brand-kicker">MAE SARIANG HOSPITAL <span>|</span> Waiting Time Dashboard</div>
+          <h1>แดชบอร์ดระยะเวลารอคอย OPD / ER <span class="badge" id="hdrBadge">ปีงบ –</span></h1>
+          <div class="header-badges">
+            <span class="developer-credit-header"><i class="fa-solid fa-user-gear"></i> พัฒนาโดย โรงพยาบาลแม่สะเรียง จังหวัดแม่ฮ่องสอน</span>
+            <span class="source-credit"><i class="fa-solid fa-database"></i> ข้อมูล: ศูนย์ข้อมูลเขตสุขภาพที่ 1</span>
+          </div>
+          <div class="tagline">เปรียบเทียบเวลารอคอยของโรงพยาบาลแม่สะเรียงกับจังหวัดแม่ฮ่องสอนและเขตสุขภาพที่ 1 · หน่วย: นาที · เขตเวลา Asia/Bangkok</div>
+        </div>
+      </div>
+      <div class="meta">
+        <div class="update-info"><i class="fa-regular fa-calendar-check"></i> <span id="hdrPublished">เผยแพร่ข้อมูล –</span></div>
+        <span class="pill" id="hdrRound"><i class="fa-solid fa-layer-group"></i> รอบข้อมูล –</span>
+        <span class="pill version-pill" id="appVersion"><i class="fa-solid fa-code-branch"></i> version_261220160548</span>
+      </div>
+    </div>
+    <div class="toolbar">
+      <span class="pill" id="dataState" role="status" aria-live="polite"><i class="fa-solid fa-spinner fa-spin"></i> กำลังโหลดข้อมูล…</span>
+      <div class="actions no-print">
+        <button class="btn btn-soft" id="homeBtn" type="button"><i class="fa-solid fa-house"></i> หน้าหลัก</button>
+        <button class="btn btn-soft" id="downloadBtn" type="button" disabled><i class="fa-solid fa-file-arrow-down"></i> ดาวน์โหลดข้อมูลสรุป (JSON)</button>
+        <button class="btn btn-primary" id="refreshBtn" type="button"><i class="fa-solid fa-rotate"></i> โหลดใหม่</button>
+        <button class="btn btn-soft" id="printBtn" type="button"><i class="fa-solid fa-print"></i> พิมพ์ / PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="banners"></div>
+
+  <nav class="view-tabs no-print" id="viewTabs" role="tablist" aria-label="แท็บข้อมูล"></nav>
+
+  <section class="filters no-print" aria-label="ตัวกรอง">
+    <div class="filter-grid">
+      <div class="field"><label for="fYear">ปีงบประมาณ</label><select id="fYear"></select></div>
+      <div class="field"><label for="fBase">เทียบกับปีงบประมาณ</label><select id="fBase"></select></div>
+      <div class="field"><label for="fPeriod">ช่วงข้อมูล</label><select id="fPeriod"></select></div>
+      <div class="field filter-note" id="filterNote"></div>
+    </div>
+  </section>
+
+  <main id="content" tabindex="-1">
+    <div class="state-box" id="stateBox"><i class="fa-solid fa-spinner fa-spin"></i> กำลังโหลดข้อมูล…</div>
+  </main>
+
+  <footer class="footer">
+    <div><b>พัฒนาโดย โรงพยาบาลแม่สะเรียง จังหวัดแม่ฮ่องสอน</b></div>
+    <div>เวอร์ชันระบบ <span class="footer-version" id="footVersion">version_261220160548</span> · ข้อมูลชุด <span id="footBatch">–</span> · เผยแพร่ข้อมูล <span id="footPublished">–</span> · เขตเวลา Asia/Bangkok</div>
+    <div class="footer-src">แหล่งข้อมูล: <a href="https://r1dc.sansaihospital.go.th/?tab=waiting-time-region" target="_blank" rel="noopener">ผลงานเวลารอคอย เขตสุขภาพที่ 1</a> · <a href="https://r1dc.sansaihospital.go.th/?tab=waiting-time-measures" target="_blank" rel="noopener">มาตรการลดเวลารอคอย</a></div>
+  </footer>
+</div>
+<button type="button" class="home-fab no-print" id="homeFab" hidden><i class="fa-solid fa-house"></i> กลับหน้าหลัก</button>
+<noscript><div class="state-box err">หน้านี้ต้องเปิดใช้ JavaScript เพื่อแสดงข้อมูล</div></noscript>
+</body>
+</html>

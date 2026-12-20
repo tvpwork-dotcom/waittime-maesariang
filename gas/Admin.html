@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="app-version" content="<?= appVersion ?>">
+<?!= include_('AdminCss') ?>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <div class="header-row">
+      <div>
+        <div class="kicker">ผู้ดูแลระบบ · หน้าจัดการข้อมูล</div>
+        <h1>แดชบอร์ดระยะเวลารอคอย โรงพยาบาลแม่สะเรียง</h1>
+        <div class="badges"><span class="credit">พัฒนาโดย โรงพยาบาลแม่สะเรียง จังหวัดแม่ฮ่องสอน</span><span class="pill mono">v<?= appVersion ?></span></div>
+      </div>
+      <div class="meta">
+        <span class="pill" id="who">กำลังตรวจสิทธิ์…</span>
+        <span class="pill" id="pubState">–</span>
+        <a class="pill" id="sheetLink" href="#" target="_blank" rel="noopener">เปิด Google Sheets</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="card top-blue">
+    <h2>1. รับข้อมูลเข้า</h2>
+    <p class="sub">ข้อมูลที่รับเข้าจะถูกตรวจและเก็บเป็น "ชุดรอเผยแพร่" ยังไม่แสดงต่อสาธารณะจนกว่าจะกดเผยแพร่</p>
+    <div class="grid3">
+      <div class="tile">
+        <h3>ดึงข้อมูลจากเว็บ</h3>
+        <p class="sub" id="srcInfo">API สาธารณะของศูนย์ข้อมูลเขตสุขภาพที่ 1</p>
+        <button class="btn primary" id="btnFetch">ดึงข้อมูลจากเว็บ</button>
+      </div>
+      <div class="tile">
+        <h3>นำเข้าไฟล์</h3>
+        <label class="lbl">ชนิดไฟล์
+          <select id="fileKind">
+            <option value="perf-json">ผลงานเวลารอคอย (JSON จาก API)</option>
+            <option value="perf-csv">ผลงานเวลารอคอย (CSV UTF-8)</option>
+            <option value="measures-json">มาตรการ (JSON จาก API)</option>
+            <option value="measures-csv">มาตรการ (CSV UTF-8)</option>
+          </select></label>
+        <input type="file" id="fileInput" accept=".json,.csv,.txt,application/json,text/csv">
+        <button class="btn" id="btnFile">นำเข้าไฟล์</button>
+      </div>
+      <div class="tile">
+        <h3>นำเข้าจากแท็บ (วางจาก Excel)</h3>
+        <p class="sub">คัดลอกตารางจาก Excel ไปวางในแท็บ <b>นำเข้า_ผลงาน</b> หรือ <b>นำเข้า_มาตรการ</b> ของ Google Sheets (แถวแรกเป็นหัวคอลัมน์)</p>
+        <button class="btn" id="btnTabPerf">นำเข้าแท็บผลงาน</button>
+        <button class="btn" id="btnTabMeas">นำเข้าแท็บมาตรการ</button>
+      </div>
+    </div>
+    <div id="result" class="result" hidden></div>
+  </section>
+
+  <section class="card top-purple">
+    <h2>2. ชุดข้อมูล (ตรวจผล / เผยแพร่ / ย้อนกลับ)</h2>
+    <div class="table-wrap"><table id="snapTable"><thead><tr><th>ชุดข้อมูล</th><th>สร้างเมื่อ</th><th>สถานะ</th><th>เผยแพร่เมื่อ</th><th>การทำงาน</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section class="card top-teal" id="previewCard" hidden>
+    <h2>3. ตัวอย่างก่อนเผยแพร่ <span class="pill mono" id="pvBatch"></span></h2>
+    <div class="row">
+      <label class="lbl">ปีงบประมาณ <select id="pvYear"></select></label>
+      <label class="lbl">เทียบกับปี <select id="pvBase"></select></label>
+    </div>
+    <div id="pvMeta" class="sub"></div>
+    <h3>OPD: แม่สะเรียงเทียบจังหวัดและเขต</h3>
+    <div class="table-wrap"><table id="pvOpd"></table></div>
+    <h3>ER 5 ระดับ</h3>
+    <div class="table-wrap"><table id="pvEr"></table></div>
+    <h3>คำวิเคราะห์ที่จะแสดง</h3>
+    <ul id="pvAnalysis" class="list"></ul>
+    <div class="publish-box" id="publishBox">
+      <label><input type="checkbox" id="pvConfirm"> ข้าพเจ้าตรวจตัวเลขในตัวอย่างนี้แล้ว และยืนยันให้เผยแพร่สู่สาธารณะ</label>
+      <button class="btn success" id="btnPublish" disabled>เผยแพร่ข้อมูล</button>
+    </div>
+  </section>
+
+  <section class="card top-orange">
+    <h2>4. ประวัติการนำเข้าและเผยแพร่</h2>
+    <div class="table-wrap"><table id="logTable"><thead><tr><th>เวลา</th><th>ผู้ใช้</th><th>การทำงาน</th><th>สถานะ</th><th>ชุด</th><th>รายละเอียด</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <div class="footer">พัฒนาโดย โรงพยาบาลแม่สะเรียง จังหวัดแม่ฮ่องสอน · v<?= appVersion ?> · เวลา Asia/Bangkok</div>
+</div>
+<?!= include_('AdminJs') ?>
+</body>
+</html>

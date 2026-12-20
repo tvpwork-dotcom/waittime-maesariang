@@ -1,0 +1,5 @@
+{
+  "scriptId": "ใส่-SCRIPT-ID-ของโปรเจกต์-Apps-Script",
+  "rootDir": ".",
+  "filePushOrder": ["Core.gs", "Config.gs"]
+}

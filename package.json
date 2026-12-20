@@ -1,0 +1,20 @@
+{
+  "name": "waittime-dashboard-maesariang",
+  "version": "1.0.0",
+  "private": true,
+  "description": "แดชบอร์ดระยะเวลารอคอย โรงพยาบาลแม่สะเรียง จังหวัดแม่ฮ่องสอน (GAS + GitHub Pages)",
+  "scripts": {
+    "sync": "node tools/sync-core.js",
+    "build:sample": "node tools/build-public-summary.js --sample",
+    "build:real": "node tools/build-public-summary.js --real",
+    "test": "node tools/sync-core.js && node --test tests/core.test.js tests/gas.test.js",
+    "test:ui": "node tests/ui/ui-test.js --shots tests/ui/screenshots",
+    "version:bump": "node tools/bump-version.js"
+  },
+  "devDependencies": {
+    "chart.js": "4.4.7",
+    "chartjs-plugin-datalabels": "2.2.0",
+    "puppeteer-core": "^23.0.0",
+    "xlsx": "0.18.5"
+  }
+}

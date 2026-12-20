@@ -1,0 +1,140 @@
+<script>
+(function () {
+  'use strict';
+  var state = { status: null, preview: null, previewBatch: null, busy: false };
+  var TH_M = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  var C = {
+    formatThaiDateTime: function (iso) {
+      if (!iso) return '–'; var d = new Date(iso); if (isNaN(d.getTime())) return String(iso);
+      var t = new Date(d.getTime() + 7 * 3600 * 1000), p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+      return t.getUTCDate() + ' ' + TH_M[t.getUTCMonth()] + ' ' + (t.getUTCFullYear() + 543) + ' ' + p2(t.getUTCHours()) + ':' + p2(t.getUTCMinutes()) + ' น.';
+    },
+    signed: function (v) { return v === null || v === undefined ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toFixed(1); }
+  };
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function f1(v) { return v === null || v === undefined ? '–' : Number(v).toFixed(1); }
+  function sgn(v) { return v === null || v === undefined ? '–' : '<span class="' + (v > 0 ? 'pos' : v < 0 ? 'neg' : '') + '">' + C.signed(v) + '</span>'; }
+  function nfmt(n) { return n === null || n === undefined ? '–' : Number(n).toLocaleString('th-TH'); }
+
+  /** เรียกฟังก์ชันฝั่งเซิร์ฟเวอร์ (ปุ่มที่เกี่ยวข้องถูกปิดระหว่างรอ) */
+  function call(fn, args, onOk, label) {
+    setBusy(true, label);
+    var r = google.script.run.withSuccessHandler(function (res) { setBusy(false); onOk(res); })
+      .withFailureHandler(function (err) { setBusy(false); showResult({ ok: false, message: err && err.message ? err.message : String(err) }); });
+    r[fn].apply(r, args || []);
+  }
+  function setBusy(b, label) {
+    state.busy = b;
+    ['btnFetch', 'btnFile', 'btnTabPerf', 'btnTabMeas'].forEach(function (id) { $(id).disabled = b; });
+    document.querySelectorAll('[data-act]').forEach(function (el) { el.disabled = b; });
+    $('btnPublish').disabled = b || !$('pvConfirm').checked;
+    var r = $('result');
+    if (b) {
+      state.prevResult = r.className.indexOf('busy') >= 0 ? state.prevResult : { cls: r.className, html: r.innerHTML, hidden: r.hidden };
+      r.hidden = false; r.className = 'result busy'; r.innerHTML = '⏳ ' + esc(label || 'กำลังทำงาน…');
+    } else if (r.className.indexOf('busy') >= 0 && state.prevResult) {
+      // งานเสร็จโดยไม่มีผลใหม่ (เช่น โหลดตัวอย่าง) ให้คืนข้อความผลล่าสุด ไม่ค้างที่ "กำลัง..."
+      r.className = state.prevResult.cls; r.innerHTML = state.prevResult.html; r.hidden = state.prevResult.hidden;
+    }
+  }
+  function showResult(res) {
+    var r = $('result'); r.hidden = false;
+    r.className = 'result ' + (res.ok ? 'ok' : 'err');
+    var h = '<b>' + (res.ok ? '✅ ' : '⛔ ') + esc(res.message || (res.ok ? 'สำเร็จ' : 'ไม่สำเร็จ')) + '</b>';
+    if (res.fetch) h += '<div class="sub">ผลงาน: ' + esc(res.fetch.perf.status) + ' · มาตรการ: ' + esc(res.fetch.measures.status) + (res.fetch.measures.ok ? '' : ' (' + esc(res.fetch.measures.message) + ')') + '</div>';
+    if (res.errors && res.errors.length) h += '<div>ข้อผิดพลาด ' + res.errors.length + ' รายการ</div><ul>' + res.errors.map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('') + '</ul>';
+    if (res.warnings && res.warnings.length) h += '<div>คำเตือน ' + res.warnings.length + ' รายการ</div><ul>' + res.warnings.map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('') + '</ul>';
+    r.innerHTML = h;
+  }
+
+  function loadStatus(then) {
+    call('apiGetStatus', [], function (s) {
+      state.status = s;
+      $('who').textContent = 'ผู้ดูแล: ' + s.user;
+      $('pubState').textContent = s.published_batch ? 'เผยแพร่อยู่: ' + s.published_batch + ' (' + C.formatThaiDateTime(s.published_at) + ')' : 'ยังไม่เคยเผยแพร่';
+      $('sheetLink').href = s.spreadsheet_url;
+      $('srcInfo').textContent = 'ผลงาน: ' + s.sources.summary + ' · มาตรการ: ' + s.sources.measures;
+      renderSnaps(s.snapshots); renderLog(s.log);
+      if (then) then();
+    }, 'กำลังโหลดสถานะ…');
+  }
+  function renderSnaps(list) {
+    var tb = $('snapTable').querySelector('tbody');
+    if (!list.length) { tb.innerHTML = '<tr><td colspan="5">ยังไม่มีชุดข้อมูล — เริ่มจาก "ดึงข้อมูลจากเว็บ" หรือ "นำเข้าไฟล์"</td></tr>'; return; }
+    tb.innerHTML = list.map(function (s) {
+      var acts = '<button class="btn" data-act="preview" data-id="' + esc(s.batch_id) + '">ดูตัวอย่าง</button>';
+      if (s.status === 'SUPERSEDED') acts += '<button class="btn warn" data-act="rollback" data-id="' + esc(s.batch_id) + '">ย้อนกลับเป็นชุดนี้</button>';
+      return '<tr><td class="mono">' + esc(s.batch_id) + '</td><td>' + esc(C.formatThaiDateTime(s.created_at)) + '</td><td><span class="st st-' + esc(s.status) + '">' + esc(statusTh(s.status)) + '</span></td><td>' + (s.published_at ? esc(C.formatThaiDateTime(s.published_at)) + '<div class="sub">' + esc(s.published_by || '') + '</div>' : '–') + '</td><td>' + acts + '</td></tr>';
+    }).join('');
+  }
+  function statusTh(s) { return { STAGED: 'รอเผยแพร่', PUBLISHED: 'เผยแพร่อยู่', SUPERSEDED: 'เคยเผยแพร่', REJECTED: 'ไม่ผ่านการตรวจ', FAILED: 'ล้มเหลว', DUPLICATE: 'ข้อมูลซ้ำ' }[s] || s; }
+  function renderLog(list) {
+    $('logTable').querySelector('tbody').innerHTML = list.map(function (l) {
+      var detail = esc(l.message || '') + (l.errors ? '<div class="flag">' + esc(l.errors.split('\n').slice(0, 3).join(' · ')) + '</div>' : '') + (l.source ? '<div class="sub">' + esc(l.source) + '</div>' : '');
+      return '<tr><td>' + esc(C.formatThaiDateTime(l.timestamp)) + '</td><td>' + esc(l.user) + '</td><td>' + esc(l.action) + '</td><td><span class="st st-' + esc(l.status) + '">' + esc(statusTh(l.status)) + '</span></td><td class="mono">' + esc(l.batch_id || '') + '</td><td>' + detail + '</td></tr>';
+    }).join('') || '<tr><td colspan="6">ยังไม่มีประวัติ</td></tr>';
+  }
+
+  function afterStage(res) {
+    showResult(res);
+    loadStatus(function () { if (res.ok && res.batch_id) openPreview(res.batch_id); });
+  }
+  function openPreview(id, y, b) {
+    call('apiGetPreview', [id, y || null, b || null], function (pv) {
+      var first = state.previewBatch !== id;
+      state.preview = pv; state.previewBatch = id;
+      var s = (state.status.snapshots || []).filter(function (x) { return x.batch_id === id; })[0];
+      $('pvBatch').textContent = id + (s ? ' · ' + statusTh(s.status) : '');
+      var opts = pv.years.map(function (yy) { return '<option>' + yy + '</option>'; }).join('');
+      $('pvYear').innerHTML = opts; $('pvBase').innerHTML = opts;
+      $('pvYear').value = pv.year; $('pvBase').value = pv.base;
+      if (first) { $('pvConfirm').checked = false; $('btnPublish').disabled = true; }
+      $('publishBox').hidden = !!(s && s.status === 'PUBLISHED');
+      $('previewCard').hidden = false; renderPreview();
+      if (first) $('previewCard').scrollIntoView({ behavior: 'smooth' });
+    }, 'กำลังโหลดตัวอย่าง…');
+  }
+  function renderPreview() {
+    var p = state.preview, y = p.year, b = p.base, c = p.coverage;
+    $('pvMeta').innerHTML = 'ข้อมูลแม่สะเรียงปี ' + y + ': ' + esc(p.months_text) + ' (' + c.hosp_months.length + ' เดือน) · หน่วยบริการในจังหวัด ' + c.hospitals_prov + ' แห่ง · ในเขต ' + c.hospitals_region + ' แห่ง · แหล่งข้อมูล: ' + esc(p.source.method) + ' · ดึงเมื่อ ' + esc(p.fetched_text);
+    var h = '<thead><tr><th>ตัวชี้วัด</th><th>แม่สะเรียง ' + y + '</th><th>n</th><th>จังหวัด</th><th>เขต</th><th>ต่างจังหวัด</th><th>ต่างเขต</th><th>แม่สะเรียง ' + b + '</th><th>ต่างปี</th><th>%</th></tr></thead><tbody>';
+    p.area.forEach(function (r, i) {
+      var q = p.yearcmp[i], fl = r.hosp.suppressed ? ' <span class="flag">ซ่อน n น้อย</span>' : r.hosp.low_n ? ' <span class="flag">ข้อมูลน้อย</span>' : '';
+      h += '<tr><td>' + esc(r.label) + fl + '</td><td class="num">' + f1(r.hosp.v) + '</td><td class="num">' + nfmt(r.hosp.n) + '</td><td class="num">' + f1(r.prov.v) + '</td><td class="num">' + f1(r.region.v) + '</td><td class="num">' + sgn(r.diff_prov) + '</td><td class="num">' + sgn(r.diff_region) + '</td><td class="num">' + f1(q.base.v) + '</td><td class="num">' + sgn(q.diff) + '</td><td class="num">' + (q.pct === null ? '–' : C.signed(q.pct) + '%') + '</td></tr>';
+    });
+    $('pvOpd').innerHTML = h + '</tbody>';
+    var e = '<thead><tr><th>ระดับ</th><th>n แม่สะเรียง</th><th>รอแพทย์</th><th>LOS</th><th>LOS จังหวัด</th><th>LOS เขต</th><th>ต่างเขต</th></tr></thead><tbody>';
+    p.er.forEach(function (r) { e += '<tr><td>' + r.lv + ' ' + esc(r.chip) + '</td><td class="num">' + nfmt(r.hosp.n) + '</td><td class="num">' + (r.hosp.suppressed ? 'ซ่อน' : f1(r.hosp.wait)) + '</td><td class="num">' + (r.hosp.suppressed ? 'ซ่อน' : f1(r.hosp.los)) + '</td><td class="num">' + f1(r.prov.los) + '</td><td class="num">' + f1(r.region.los) + '</td><td class="num">' + sgn(r.diff_los_region) + '</td></tr>'; });
+    $('pvEr').innerHTML = e + '</tbody>';
+    $('pvAnalysis').innerHTML = p.analysis.map(function (i) { return '<li class="' + esc(i.tone) + '"><b>' + esc(i.t) + '</b> ' + esc(i.x) + '</li>'; }).join('');
+  }
+
+  $('btnFetch').addEventListener('click', function () { call('apiFetchFromWeb', [], afterStage, 'กำลังดึงข้อมูลจากเว็บต้นทาง…'); });
+  $('btnFile').addEventListener('click', function () {
+    var f = $('fileInput').files[0];
+    if (!f) { showResult({ ok: false, message: 'กรุณาเลือกไฟล์ก่อน' }); return; }
+    if (f.size > 20 * 1024 * 1024) { showResult({ ok: false, message: 'ไฟล์ใหญ่เกิน 20 MB' }); return; }
+    var rd = new FileReader();
+    rd.onload = function () { call('apiImportFile', [$('fileKind').value, f.name, String(rd.result)], afterStage, 'กำลังนำเข้าและตรวจไฟล์ ' + f.name + '…'); };
+    rd.onerror = function () { showResult({ ok: false, message: 'อ่านไฟล์ไม่ได้' }); };
+    rd.readAsText(f, 'UTF-8');
+  });
+  $('btnTabPerf').addEventListener('click', function () { call('apiImportFromTab', ['perf'], afterStage, 'กำลังนำเข้าจากแท็บผลงาน…'); });
+  $('btnTabMeas').addEventListener('click', function () { call('apiImportFromTab', ['measures'], afterStage, 'กำลังนำเข้าจากแท็บมาตรการ…'); });
+  $('snapTable').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-act]'); if (!b || state.busy) return;
+    var id = b.getAttribute('data-id');
+    if (b.getAttribute('data-act') === 'preview') openPreview(id);
+    if (b.getAttribute('data-act') === 'rollback') call('apiRollback', [id], function (res) { showResult(res); loadStatus(); }, 'กำลังย้อนกลับเป็นชุด ' + id + '…');
+  });
+  $('pvYear').addEventListener('change', function () { openPreview(state.previewBatch, $('pvYear').value, $('pvBase').value); });
+  $('pvBase').addEventListener('change', function () { openPreview(state.previewBatch, $('pvYear').value, $('pvBase').value); });
+  $('pvConfirm').addEventListener('change', function () { $('btnPublish').disabled = state.busy || !this.checked; });
+  $('btnPublish').addEventListener('click', function () {
+    if (!state.previewBatch || !$('pvConfirm').checked) return;
+    call('apiPublish', [state.previewBatch], function (res) { showResult(res); loadStatus(function () { if (res.ok) $('publishBox').hidden = true; }); }, 'กำลังเผยแพร่ชุด ' + state.previewBatch + '…');
+  });
+  loadStatus();
+})();
+</script>

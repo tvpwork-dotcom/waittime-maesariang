@@ -1,0 +1,4 @@
+﻿hospital_code,hospital_name,province,station,checked_items,updated_at,evidence_files
+99999,รพ.ตัวอย่าง,แม่ฮ่องสอน,SCREEN,s1;s6,2026-11-17 07:46,0
+99999,รพ.ตัวอย่าง,แม่ฮ่องสอน,DOCTOR,d3,2026-11-17 07:46,1
+99998,รพ.ตัวอย่าง 2 (ไม่ส่งรายงาน),แม่ฮ่องสอน,,,,
