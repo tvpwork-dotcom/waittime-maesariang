@@ -1,4 +1,4 @@
-/* รายงานนำเสนอผู้บริหาร 9 หน้า (สไลด์ 16:9) — คำนวณทุกตัวเลขและข้อความจากข้อมูลที่เผยแพร่ (public-summary.json)
+/* รายงานสรุปผู้บริหาร (แท็บในแดชบอร์ด) — คำนวณทุกตัวเลขและข้อความจากข้อมูลที่เผยแพร่ (public-summary.json)
  * วิเคราะห์เฉพาะระยะเวลารอคอย ไม่รวมมาตรการลดเวลารอคอย
  * ข้อความสรุปสร้างจากกฎที่ตรวจสอบได้ ไม่เดาตัวเลข ไม่ตีความว่าเวลาแพทย์ตรวจสั้นกว่าคือคุณภาพดีกว่า
  */
@@ -45,40 +45,17 @@
     return m;
   }
 
-  // ---------------------------------------------------------------- slide frame
-  function wave(pos) {
-    return '<svg class="sl-wave sl-wave-' + pos + '" viewBox="0 0 1600 120" preserveAspectRatio="none" aria-hidden="true">' +
-      (pos === 'top'
-        ? '<path d="M0 0H1600V46C1380 96 1180 18 940 52C700 86 520 20 300 44C170 58 80 70 0 58Z" fill="#EAF8F1"/><path d="M0 0H1600V22C1400 60 1200 6 960 30C720 54 520 8 300 26C180 36 80 40 0 34Z" fill="#D4F1E3" opacity=".7"/>'
-        : '<path d="M0 120H1600V10C1400 -10 1220 40 980 22C760 6 560 48 320 26C180 14 80 8 0 18Z" fill="#21B573" opacity=".35"/><path d="M0 120H1600V30C1380 4 1200 54 960 38C720 22 520 62 300 42C170 32 80 28 0 34Z" fill="url(#slg)"/><defs><linearGradient id="slg" x1="0" x2="1"><stop offset="0" stop-color="#0F6A45"/><stop offset="1" stop-color="#138A5B"/></linearGradient></defs>') + '</svg>';
-  }
-  function brand() {
-    return '<div class="sl-brand"><span class="sl-logo"><img class="sl-img-logo" src="assets/img/logo.png" alt="ตราโรงพยาบาลแม่สะเรียง"><i class="fa-solid fa-hospital" aria-hidden="true"></i></span><span class="sl-vline"></span><span class="sl-bname"><b>โรงพยาบาลแม่สะเรียง</b><small>MAE SARIANG HOSPITAL</small></span></div>';
-  }
+  // ---------------------------------------------------------------- report section (การ์ดแดชบอร์ด)
+  var COLORS = ['green', 'blue', 'teal', 'purple', 'orange', 'pink', 'green', 'blue'];
   function frame(i, title, sub, badge, body) {
-    return '<section class="slide" data-slide="' + i + '" aria-label="หน้า ' + i + ' / ' + TOTAL + '">' + wave('top') +
-      '<header class="sl-head">' + brand() +
-      '<div class="sl-cap"><h3>' + esc(title) + '</h3><p>' + esc(sub) + '</p></div>' +
-      '<div class="sl-bld"><span class="sl-bld-img"><img class="sl-img-bld" src="assets/img/hospital.png" alt="อาคารโรงพยาบาลแม่สะเรียง"><i class="fa-solid fa-hospital" aria-hidden="true"></i></span><span class="sl-yel">' + esc(badge) + '</span></div></header>' +
-      '<div class="sl-body">' + body + '</div>' +
-      '<footer class="sl-foot">' + wave('bot') + '<span class="sl-src">' + esc(SRC) + '</span><span class="sl-page">หน้า ' + i + ' / ' + TOTAL + '</span></footer></section>';
+    return '<article class="card card-top-' + COLORS[(i - 2) % COLORS.length] + ' col-12 rp-sec"><div class="card-head"><div><h3>' + esc(title) + '</h3><div class="card-sub">' + esc(sub) + '</div></div><span class="rp-badge">' + esc(badge) + '</span></div><div class="rp-body">' + body + '</div></article>';
   }
-  function keyPoint(text) { return '<div class="sl-key"><span class="sl-key-cap"><i class="fa-solid fa-bullhorn"></i> สรุปประเด็น</span><span class="sl-key-bar"></span><b>' + esc(text) + '</b></div>'; }
+  function keyPoint(text) { return '<div class="sl-key"><span class="sl-key-cap"><i class="fa-solid fa-bullhorn"></i> ข้อค้นพบ</span><b>' + esc(text) + '</b></div>'; }
   function warnBox(title, text) { return '<div class="sl-warn"><div class="sl-warn-h"><i class="fa-solid fa-triangle-exclamation"></i> ' + esc(title) + '</div><div>' + esc(text) + '</div></div>'; }
   function legend(items) { return '<div class="sl-legend">' + items.map(function (i) { return '<span><i style="background:' + i[1] + '"></i>' + esc(i[0]) + '</span>'; }).join('') + '</div>'; }
   function cmpWord(v, faster, slower) { return v < 0 ? faster : v > 0 ? slower : 'เท่ากับ'; }
 
-  // ---------------------------------------------------------------- 9 slides
-  function s1(m) {
-    return '<section class="slide slide-cover" data-slide="1" aria-label="หน้า 1 / ' + TOTAL + '">' +
-      '<div class="cv-bg"><img class="sl-img-bld" src="assets/img/hospital.png" alt="อาคารโรงพยาบาลแม่สะเรียง"><i class="fa-solid fa-hospital" aria-hidden="true"></i></div><div class="cv-ov"></div>' +
-      '<div class="cv-brand">' + brand() + '</div>' +
-      '<div class="cv-text"><span class="sl-yel">ปีงบ ' + m.year + ' เทียบ ' + m.base + '</span>' +
-      '<h2>การวิเคราะห์ระยะเวลารอคอย<br>โรงพยาบาลแม่สะเรียง</h2>' +
-      '<p>ปีงบประมาณ ' + m.year + ' เปรียบเทียบ' + esc(m.prov.replace(/^จ\./, 'จังหวัด')) + ' ' + esc(m.region) + ' และปี ' + m.base + '</p></div>' +
-      '<footer class="cv-foot">' + esc(SRC) + '</footer></section>';
-  }
-
+  // ---------------------------------------------------------------- 8 หัวข้อรายงาน
   function s2(m) {
     var R = m.rows, opd = R.visit_all;
     var worse = WAITS.map(function (k) { return R[k]; }).filter(function (r) { return isNum(r.vsG) && r.vsG > 0; }).sort(function (a, b) { return b.vsG - a.vsG; }).slice(0, 2);
@@ -243,7 +220,7 @@
     var t1 = ORDER.map(function (k) { var r = R[k]; return '<tr><td>' + esc(r.label) + '</td><td class="num"><b>' + f1(r.h) + '</b></td><td class="num">' + f1(r.p) + '</td><td class="num">' + f1(r.g) + '</td><td class="num">' + nf(r.n) + '</td><td class="num">' + f1(r.hb) + '</td><td class="num">' + nf(r.nb) + '</td><td class="num">' + (isNum(r.dif) ? (r.dif > 0 ? '+' : '') + r.dif.toFixed(1) : '') + '</td><td class="num">' + (isNum(r.pct) ? (r.pct > 0 ? '+' : '') + r.pct.toFixed(1) : '') + '</td></tr>'; }).join('');
     var e = m.erY || {}, eb = m.erB || {};
     var erRow = '<tr><td>ER LOS รวม</td><td class="num"><b>' + f1(e.hosp && e.hosp.total.los) + '</b></td><td class="num">' + f1(e.prov && e.prov.total.los) + '</td><td class="num">' + f1(e.region && e.region.total.los) + '</td><td class="num">' + nf(e.hosp && e.hosp.total.n) + '</td><td class="num">' + f1(eb.hosp && eb.hosp.total.los) + '</td><td class="num">' + nf(eb.hosp && eb.hosp.total.n) + '</td><td></td><td></td></tr>';
-    return '<details class="data-table-box no-print" open><summary><span><i class="fa-solid fa-table"></i> ตารางข้อมูลที่ใช้ในรายงาน (หน่วย: นาที)</span><button type="button" class="source-btn" data-xlsx="tbReport"><i class="fa-solid fa-file-excel"></i> ส่งออก Excel</button></summary><div class="table-wrap dt-wrap"><table id="tbReport"><thead><tr><th>ตัวชี้วัด</th><th>แม่สะเรียง ' + m.year + '</th><th>' + esc(m.prov) + ' ' + m.year + '</th><th>' + esc(m.region) + ' ' + m.year + '</th><th>n แม่สะเรียง ' + m.year + '</th><th>แม่สะเรียง ' + m.base + '</th><th>n แม่สะเรียง ' + m.base + '</th><th>ผลต่าง (นาที)</th><th>ร้อยละเปลี่ยนแปลง</th></tr></thead><tbody>' + t1 + erRow + '</tbody></table></div></details>' +
+    return '<details class="data-table-box" open><summary><span><i class="fa-solid fa-table"></i> ตารางข้อมูลที่ใช้ในรายงาน (หน่วย: นาที)</span><button type="button" class="source-btn" data-xlsx="tbReport"><i class="fa-solid fa-file-excel"></i> ส่งออก Excel</button></summary><div class="table-wrap dt-wrap"><table id="tbReport"><thead><tr><th>ตัวชี้วัด</th><th>แม่สะเรียง ' + m.year + '</th><th>' + esc(m.prov) + ' ' + m.year + '</th><th>' + esc(m.region) + ' ' + m.year + '</th><th>n แม่สะเรียง ' + m.year + '</th><th>แม่สะเรียง ' + m.base + '</th><th>n แม่สะเรียง ' + m.base + '</th><th>ผลต่าง (นาที)</th><th>ร้อยละเปลี่ยนแปลง</th></tr></thead><tbody>' + t1 + erRow + '</tbody></table></div></details>' +
       '<div class="rp-cautions"><h4><i class="fa-solid fa-triangle-exclamation"></i> ข้อควรระวังในการอ่านรายงาน</h4><ol>' +
       '<li>ปี ' + m.year + ' เป็นข้อมูลระหว่างปีงบประมาณ (' + esc(C.monthsText(m.monthsY)) + ') จำนวนเคสจึงต่ำกว่าปี ' + m.base + ' (' + esc(C.monthsText(m.monthsB)) + ')</li>' +
       '<li>"รวมเวลา 5 จุด" เป็นผลบวกของค่าเฉลี่ยที่มีจำนวนข้อมูลแต่ละจุดไม่เท่ากัน</li>' +
@@ -255,56 +232,11 @@
 
   function render(pub, year, base, C) {
     var m = model(pub, year, base);
-    var slides = [s1, s2, s3, s4, s5, s6, s7, s8, s9].map(function (f) { return f(m); }).join('');
-    var bar = '<div class="rp-bar no-print"><div><b><i class="fa-solid fa-person-chalkboard"></i> รายงานนำเสนอผู้บริหาร 9 หน้า</b><span>ทุกตัวเลขคำนวณจากข้อมูลที่เผยแพร่ ปีงบ ' + year + ' เทียบ ' + base + ' (ทุกเดือนที่มีข้อมูล) · วิเคราะห์เฉพาะระยะเวลารอคอย</span></div>' +
-      '<div class="actions"><button type="button" class="btn btn-primary" id="rpPresent"><i class="fa-solid fa-display"></i> นำเสนอเต็มจอ</button><button type="button" class="btn btn-soft" id="rpPrint"><i class="fa-solid fa-file-pdf"></i> พิมพ์ / PDF (16:9)</button></div></div>';
-    return { html: bar + '<div class="deck" id="deck">' + slides + '<div class="deck-nav no-print"><button type="button" id="dkPrev" aria-label="หน้าก่อน"><i class="fa-solid fa-chevron-left"></i></button><span id="dkNum"></span><button type="button" id="dkNext" aria-label="หน้าถัดไป"><i class="fa-solid fa-chevron-right"></i></button><button type="button" id="dkExit" aria-label="ออกจากโหมดนำเสนอ"><i class="fa-solid fa-xmark"></i></button></div></div>' + dataTables(m, C), after: after };
+    var intro = '<div class="rp-intro"><div class="rp-intro-ic"><i class="fa-solid fa-file-medical"></i></div><div><h2>รายงานการวิเคราะห์ระยะเวลารอคอย โรงพยาบาลแม่สะเรียง</h2>' +
+      '<p>ปีงบประมาณ ' + year + ' เปรียบเทียบ' + esc(m.prov.replace(/^จ\./, 'จังหวัด')) + ' ' + esc(m.region) + ' และปี ' + base + ' · ข้อมูลแม่สะเรียง ' + esc(C.monthsText(m.monthsY)) + ' · หน่วย: นาที · วิเคราะห์เฉพาะระยะเวลารอคอย ไม่รวมมาตรการลดเวลารอคอย</p></div></div>';
+    var secs = [s2, s3, s4, s5, s6, s7, s8, s9].map(function (f) { return f(m); }).join('');
+    return { html: '<h2 class="section-title">ข. รายงานสรุปผู้บริหาร <span class="tag">ปีงบ ' + year + ' เทียบ ' + base + '</span></h2>' + intro + '<div class="main-grid rp">' + secs + '</div>' + dataTables(m, C) };
   }
-
-  // ---------------------------------------------------------------- behaviour
-  var cur = 0;
-  function show(i) {
-    var s = document.querySelectorAll('#deck .slide'); if (!s.length) return;
-    cur = (i + s.length) % s.length;
-    s.forEach(function (el, j) { el.classList.toggle('on', j === cur); });
-    var n = document.getElementById('dkNum'); if (n) n.textContent = (cur + 1) + ' / ' + s.length;
-  }
-  function onKey(e) {
-    var d = document.getElementById('deck'); if (!d || !d.classList.contains('presenting')) return;
-    if (['ArrowRight', 'PageDown', ' '].indexOf(e.key) >= 0) { e.preventDefault(); show(cur + 1); }
-    else if (['ArrowLeft', 'PageUp'].indexOf(e.key) >= 0) { e.preventDefault(); show(cur - 1); }
-    else if (e.key === 'Escape') stop();
-  }
-  function stop() {
-    var d = document.getElementById('deck'); if (d) d.classList.remove('presenting');
-    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
-  }
-  // ย่อหัวเรื่องให้อยู่บรรทัดเดียว (ไม่ตัดคำไทยกลางคำ) โดยคงหน่วย cqw เพื่อพิมพ์/เต็มจอได้สัดส่วนเดิม
-  function fitTitles() {
-    document.querySelectorAll('#deck .sl-cap h3').forEach(function (h) {
-      h.style.fontSize = ''; var size = 2.15;
-      while (h.scrollWidth > h.clientWidth + 1 && size > 1.3) { size -= 0.05; h.style.fontSize = size.toFixed(2) + 'cqw'; }
-    });
-  }
-  function after() {
-    fitTitles();
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTitles);
-    document.querySelectorAll('#deck img').forEach(function (img) {
-      function miss() { img.parentNode.classList.add('img-missing'); img.remove(); }
-      if (img.complete && !img.naturalWidth) miss(); else img.addEventListener('error', miss);
-    });
-    document.getElementById('rpPresent').addEventListener('click', function () {
-      var d = document.getElementById('deck'); d.classList.add('presenting'); show(0);
-      if (d.requestFullscreen) d.requestFullscreen().catch(function () {});
-    });
-    document.getElementById('rpPrint').addEventListener('click', function () { window.print(); });
-    document.getElementById('dkPrev').addEventListener('click', function () { show(cur - 1); });
-    document.getElementById('dkNext').addEventListener('click', function () { show(cur + 1); });
-    document.getElementById('dkExit').addEventListener('click', stop);
-    document.getElementById('deck').addEventListener('click', function (e) { if (this.classList.contains('presenting') && e.target.closest('.slide')) show(cur + 1); });
-  }
-  document.addEventListener('keydown', onKey);
-  document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement) { var d = document.getElementById('deck'); if (d) d.classList.remove('presenting'); } });
 
   window.WTReport = { render: render, model: model };
 })();

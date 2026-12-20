@@ -9,7 +9,7 @@
   var COLORS = { hosp: '#8B5CF6', hospPrev: '#C4B5FD', prov: '#14B8A6', region: '#F59E0B', good: '#0D9488', bad: '#DC2626', neutral: '#94A3B8' };
   var TABS = [
     { id: 'exec', icon: 'fa-gauge-high', t: 'สรุปผู้บริหาร', s: 'KPI จุดเด่น จุดที่ต้องเร่ง' },
-    { id: 'report', icon: 'fa-person-chalkboard', t: 'รายงานนำเสนอผู้บริหาร', s: '9 หน้า 16:9 พิมพ์/นำเสนอได้' },
+    { id: 'report', icon: 'fa-file-medical', t: 'รายงานสรุปผู้บริหาร', s: 'ข้อค้นพบ จุดแข็ง จุดต้องปรับ' },
     { id: 'area', icon: 'fa-map-location-dot', t: 'เทียบพื้นที่', s: 'แม่สะเรียง / จังหวัด / เขต' },
     { id: 'year', icon: 'fa-code-compare', t: 'แม่สะเรียงเทียบสองปี', s: 'ปีหลักเทียบปีก่อน' },
     { id: 'path', icon: 'fa-route', t: 'เส้นทาง OPD Lab X-ray ยา', s: 'เวลารอ vs เวลาบริการ' },
@@ -178,7 +178,7 @@
     return '<details class="data-table-box"' + (open === false ? '' : ' open') + '><summary><span><i class="fa-solid fa-table"></i> ' + esc(title) + '</span><button type="button" class="source-btn" data-xlsx="' + id + '"><i class="fa-solid fa-file-excel"></i> ส่งออก Excel</button></summary><div class="table-wrap dt-wrap"><table id="' + id + '"><thead>' + headHtml + '</thead><tbody>' + bodyHtml + '</tbody></table></div></details>';
   }
 
-  // ---- ข. รายงานนำเสนอผู้บริหาร 9 หน้า (report.js)
+  // ---- ข. รายงานสรุปผู้บริหาร (report.js)
   function renderReport() {
     if (!window.WTReport) return { html: '<div class="state-box err">โหลดส่วนรายงานไม่ได้ กรุณากด "โหลดใหม่"</div>' };
     return window.WTReport.render(state.pub, state.year, state.base, C);
