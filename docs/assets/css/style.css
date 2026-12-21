@@ -370,3 +370,8 @@ tr.ms-total td{background:#ECFCCB;font-weight:700;border-top:2px solid #A3E635}
 @media print{.rp-sec{break-inside:avoid}.kpi5-h,.chev-i,.stack span,.hb-b span,.vb-b span,.db-line,.db-dot,.ud-h,.pr-h,.pr-n,.hm th,.hm td,.ar,.sl-key-cap,.rp-badge{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 
 a.view-tab{text-decoration:none;color:var(--text-dark)}
+.header h1{font-size:clamp(1.15rem,1.75vw,1.55rem)}
+.h1-sub{font-size:clamp(1rem,1.4vw,1.2rem);font-weight:700;color:var(--text-dark);margin:0 0 2px}
+.header h1{display:block}
+.h1-sub{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.h1-sub .badge{background:linear-gradient(90deg,var(--purple),var(--pink));color:#fff;font-size:.72rem;padding:4px 11px;border-radius:20px;font-weight:600}

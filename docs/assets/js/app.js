@@ -559,7 +559,7 @@
     if (typeof XLSX === 'undefined') { alertBox('โหลดไลบรารีส่งออก Excel ไม่ได้'); return; }
     var aoa = tableToAoa(t);
     aoa.unshift([]); aoa.unshift(['แหล่งข้อมูล: ศูนย์ข้อมูลเขตสุขภาพที่ 1 · ชุดข้อมูล ' + (state.pub.batch_id || '-') + ' · เผยแพร่ ' + C.formatThaiDateTime(state.pub.published_at) + ' · ปีงบ ' + state.year + ' เทียบ ' + state.base + ' · ' + periodText()]);
-    aoa.unshift(['แดชบอร์ดระยะเวลารอคอย โรงพยาบาลแม่สะเรียง — พัฒนาโดย โรงพยาบาลแม่สะเรียง จังหวัดแม่ฮ่องสอน']);
+    aoa.unshift(['แดชบอร์ดประเมินผลการดำเนินงานด้านระยะเวลารอคอยผู้ป่วยนอก (OPD) และผู้ป่วยฉุกเฉิน (ER) โรงพยาบาลแม่สะเรียง จังหวัดแม่ฮ่องสอน — พัฒนาโดย กลุ่มงานประกันสุขภาพและยุทธศาสตร์ โรงพยาบาลแม่สะเรียง']);
     var wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet(aoa);
     ws['!cols'] = (aoa[3] || []).map(function (h, c) { return { wch: Math.min(60, Math.max.apply(null, aoa.slice(3).map(function (r) { return String(r[c] == null ? '' : r[c]).length; })) + 2) }; });
     XLSX.utils.book_append_sheet(wb, ws, 'data');

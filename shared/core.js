@@ -644,7 +644,7 @@ var WTCore = (function () {
       generated_at: meta.generated_at || toBangkokIso(new Date()),
       published_at: meta.published_at || null,
       timezone: 'Asia/Bangkok',
-      developer: 'พัฒนาโดย โรงพยาบาลแม่สะเรียง จังหวัดแม่ฮ่องสอน',
+      developer: 'พัฒนาโดย กลุ่มงานประกันสุขภาพและยุทธศาสตร์ โรงพยาบาลแม่สะเรียง',
       target: target,
       policy: { suppress_below: policy.suppress_below, low_n: policy.low_n },
       source: {

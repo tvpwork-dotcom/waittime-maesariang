@@ -69,7 +69,7 @@ async function shot(page, name) { if (SHOTS) await page.screenshot({ path: path.
       await page.goto(base + q, { waitUntil: 'networkidle0' });
       await page.waitForSelector('.section.active');
       const head = await page.$eval('body', b => b.innerText);
-      check(`[${label}] แสดงข้อความผู้พัฒนา`, head.includes('พัฒนาโดย โรงพยาบาลแม่สะเรียง จังหวัดแม่ฮ่องสอน'));
+      check(`[${label}] แสดงข้อความผู้พัฒนา`, head.includes('พัฒนาโดย กลุ่มงานประกันสุขภาพและยุทธศาสตร์ โรงพยาบาลแม่สะเรียง'));
       check(`[${label}] แสดงเวอร์ชัน วันที่เผยแพร่ และรอบข้อมูล`, /version_\d{12}/.test(head) && /เผยแพร่ข้อมูล/.test(head) && /รอบข้อมูล: ปีงบ 2570/.test(head));
       check(`[${label}] ค่าเริ่มต้นปี 2570 เทียบ 2569`, (await page.$eval('#fYear', e => e.value)) === '2570' && (await page.$eval('#fBase', e => e.value)) === '2569');
       for (const tab of ['exec', 'area', 'year', 'path', 'er', 'measures', 'quality']) {
