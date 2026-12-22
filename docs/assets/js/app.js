@@ -404,7 +404,7 @@
         '<td class="num">' + r.prov_count + '</td><td class="num">' + f1(r.prov_pct_all) + '% <span class="muted">(÷' + r.prov_den_all + ')</span></td><td class="num">' + (r.prov_pct_reported === null ? '–' : f1(r.prov_pct_reported) + '%') + ' <span class="muted">(÷' + r.prov_den_reported + ')</span></td>' +
         '<td class="num">' + r.region_count + '</td><td class="num">' + f1(r.region_pct_all) + '% <span class="muted">(÷' + r.region_den_all + ')</span></td><td class="num">' + (r.region_pct_reported === null ? '–' : f1(r.region_pct_reported) + '%') + ' <span class="muted">(÷' + r.region_den_reported + ')</span></td></tr>';
     }).join('');
-    var html = '<h2 class="section-title">ช. มาตรการลดเวลารอคอย <span class="tag">ข้อมูลรายงานล่าสุด ' + esc(m.updated_max || '–') + '</span></h2>' + '<div class="main-grid">' + measureReport(pub) + '</div>' + measureBoard(pub) + cards +
+    var html = '<h2 class="section-title">ช. มาตรการลดเวลารอคอย <span class="tag">ข้อมูลรายงานล่าสุด ' + esc(m.updated_max || '–') + '</span></h2>' + '<div class="main-grid">' + measureOnePage(pub) + measureReport(pub) + '</div>' + measureBoard(pub) + cards +
       '<div class="main-grid">' +
       card('teal', 'col-12', 'ร้อยละของโรงพยาบาลที่รายงานว่าทำแต่ละมาตรการ', 'ตัวหาร = โรงพยาบาลที่ส่งรายงานหมวดนั้น · เครื่องหมาย ✔ หน้าชื่อ = แม่สะเรียงรายงานว่าทำ', legend([[pub.target.province_label, COLORS.prov], [pub.target.region_label, COLORS.region]]) + '<div class="chart-box" style="height:' + Math.max(520, rows.length * 34) + 'px"><canvas id="chMeasures" role="img" aria-label="กราฟมาตรการ"></canvas></div>' +
         analysisHtml(C.analyzeMeasures(pub)) +
@@ -417,6 +417,64 @@
         ds(pub.target.province_label, rows.map(function (r) { return r.prov_pct_reported; }), COLORS.prov),
         ds(pub.target.region_label, rows.map(function (r) { return r.region_pct_reported; }), COLORS.region)], { horizontal: true, unit: '%', max: 100 });
     } };
+  }
+
+  // อินโฟกราฟิกสรุปหน้าเดียว (one-page) — ตารางมาตรการ 4 หมวด แม่สะเรียง เทียบจังหวัด/เขต
+  function measureOnePage(pub) {
+    var S = C.measureSummary(pub);
+    if (!S) return '';
+    var m = pub.measures, t = S.total, pl = pub.target.province_label, rl = pub.target.region_label;
+    var pc = function (v) { return v == null ? '–' : Math.round(v) + '%'; };
+    var nd = function (n, d, p) { return d ? n + '/' + d + ' (' + pc(p) + ')' : '–'; };
+    var icons = { SCREEN: 'fa-clipboard-list', DOCTOR: 'fa-stethoscope', PHARM: 'fa-capsules', ER: 'fa-truck-medical' };
+    var pd = m.prov.hospitals_reported_any, rd = m.region.hospitals_reported_any;
+    var mark = function (r) {
+      if (r.status === 'DONE') return '<i class="fa-solid fa-check op-yes" title="ดำเนินการแล้ว"></i>';
+      if (r.status === 'NOT_REPORTED') return '<span class="op-na">–</span>';
+      return '<i class="fa-solid fa-xmark op-no" title="ยังไม่ได้เลือก"></i>' + (r.star ? '<i class="fa-solid fa-star op-star" title="รพ.ในจังหวัดทำแล้ว ≥ ' + S.star_pct + '%"></i>' : '');
+    };
+    var box = function (g) {
+      var rows = g.rows.map(function (r, i) {
+        return '<tr><td class="op-i"><span>' + (i + 1) + '</span></td><td class="op-l" title="' + esc(r.label_full) + '">' + esc(r.label) + '</td><td class="op-c">' + mark(r) + '</td><td class="op-n">' + nd(r.prov_n, r.prov_d, r.prov_pct) + '</td><td class="op-n">' + nd(r.region_n, r.region_d, r.region_pct) + '</td></tr>';
+      }).join('');
+      return '<section class="op-box"><h4><span class="op-ico"><i class="fa-solid ' + (icons[g.key] || 'fa-list-check') + '"></i></span>' + esc(g.full) + '</h4>' +
+        '<table class="op-table"><thead><tr><th colspan="2">มาตรการ</th><th class="op-h-msr">แม่สะเรียง</th><th class="op-h-prov">จังหวัด</th><th class="op-h-reg">เขต</th></tr></thead><tbody>' + rows +
+        '<tr class="op-tot"><td colspan="2">รวมหมวด (' + g.items + ' ข้อ)</td><td class="op-c"><span class="op-pill">' + (g.hosp_reported ? g.hosp_done + ' ข้อ (' + pc(g.hosp_pct) + ')' : 'ไม่ได้ส่ง') + '</span></td><td class="op-n"><b>' + pc(g.prov_pct) + '</b></td><td class="op-n"><b>' + pc(g.region_pct) + '</b></td></tr></tbody></table></section>';
+    };
+    var sheet = '<div class="op-sheet" id="opSheet">' +
+      '<header class="op-head"><div class="op-brand"><span class="op-logo"><i class="fa-solid fa-hospital"></i></span><div><b>โรงพยาบาลแม่สะเรียง</b><small>MAESARIANG HOSPITAL</small></div></div>' +
+      '<div class="op-title"><h3>สรุปมาตรการลดเวลารอคอย: <em>คัดกรอง · พบแพทย์ · รับยา · ER</em></h3><p>รพ.แม่สะเรียง เทียบ' + esc(pl) + ' (' + pd + ' รพ.) และ' + esc(rl) + ' (' + rd + ' รพ.) · ข้อมูลรายงานล่าสุด ' + esc(m.updated_max || '–') + '</p></div></header>' +
+      '<div class="op-grid">' + S.groups.map(box).join('') + '</div>' +
+      '<footer class="op-foot"><div class="op-sum"><i class="fa-solid fa-chart-column"></i> รวม ' + t.items + ' มาตรการ: <b>แม่สะเรียง ' + t.hosp_done + ' ข้อ (' + pc(t.hosp_pct) + ')</b> | ' + esc(pl) + ' ' + pc(t.prov_pct) + ' | ' + esc(rl) + ' ' + pc(t.region_pct) + '</div>' +
+      '<div class="op-note"><b>หมายเหตุ:</b> <i class="fa-solid fa-check op-yes"></i> ดำเนินการแล้ว · <i class="fa-solid fa-xmark op-no"></i> ยังไม่ได้เลือก · <i class="fa-solid fa-star op-star"></i> รพ.ในจังหวัดทำแล้ว ≥ ' + S.star_pct + '% · n/N = รพ.ที่ทำ/รพ.ที่ส่งรายงาน (จังหวัดรวมแม่สะเรียง) · ไม่รวมข้อ "อื่นๆ (ระบุเอง)" · ที่มา: ศูนย์ข้อมูลเขตสุขภาพที่ 1</div></footer></div>';
+    return '<article class="card card-top-green col-12 op-card"><div class="card-head"><div><h3>อินโฟกราฟิกสรุปมาตรการ (หน้าเดียว)</h3><div class="card-sub">ใช้ตัวเลขชุดล่าสุดที่เผยแพร่ ปรับอัตโนมัติทุกครั้งที่อัปเดตข้อมูล</div></div>' +
+      '<div class="op-actions no-print"><button type="button" class="source-btn" data-op="png"><i class="fa-solid fa-image"></i> บันทึกรูป PNG</button><button type="button" class="source-btn" data-op="print"><i class="fa-solid fa-print"></i> พิมพ์ / PDF หน้าเดียว</button></div></div>' + sheet + '</article>';
+  }
+
+  function onePageAction(kind) {
+    var el = document.getElementById('opSheet');
+    if (!el) return;
+    if (kind === 'print') {
+      document.body.classList.add('print-op');
+      var done = function () { document.body.classList.remove('print-op'); window.removeEventListener('afterprint', done); };
+      window.addEventListener('afterprint', done);
+      window.print();
+      return;
+    }
+    var go = function () {
+      window.html2canvas(el, { scale: 2, backgroundColor: '#ffffff', useCORS: true }).then(function (cv) {
+        var a = document.createElement('a');
+        a.href = cv.toDataURL('image/png');
+        a.download = 'measures-onepage-' + new Date().toISOString().slice(0, 10) + '.png';
+        document.body.appendChild(a); a.click(); a.remove();
+      });
+    };
+    if (window.html2canvas) return go();
+    var sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+    sc.onload = go;
+    sc.onerror = function () { alert('โหลดเครื่องมือบันทึกรูปไม่สำเร็จ กรุณาใช้ปุ่มพิมพ์ / PDF แทน'); };
+    document.head.appendChild(sc);
   }
 
   // ตารางมาตรการรายหมวด (แม่สะเรียง เทียบจังหวัด/เขต) พร้อมส่งออก Excel แบบตัวเลข
@@ -645,6 +703,7 @@
     $('fBase').addEventListener('change', function () { state.base = Number(this.value); renderAll(); });
     $('fPeriod').addEventListener('change', function () { state.period = this.value; syncFilters(); renderAll(); });
     $('content').addEventListener('click', function (e) { var b = e.target.closest('[data-xlsx]'); if (b) { e.preventDefault(); exportTable(b.getAttribute('data-xlsx')); } });
+    $('content').addEventListener('click', function (e) { var b = e.target.closest('[data-op]'); if (b) { e.preventDefault(); onePageAction(b.getAttribute('data-op')); } });
     $('homeBtn').addEventListener('click', goHome);
     $('homeFab').addEventListener('click', goHome);
     $('refreshBtn').addEventListener('click', load);

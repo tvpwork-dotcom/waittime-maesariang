@@ -393,3 +393,42 @@ a.view-tab{text-decoration:none;color:var(--text-dark)}
 .ms-table th.ms-h-msr{background:#8B5CF6;color:#fff}.ms-table th.ms-h-prov{background:#14B8A6;color:#fff}.ms-table th.ms-h-reg{background:#3B82F6;color:#fff}
 @media(max-width:760px){.mr-kpis{grid-template-columns:1fr}}
 @media print{.mr-kpi,.mr-track i,.mr-ic,.ms-table th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+/* ---- อินโฟกราฟิกมาตรการหน้าเดียว */
+.op-actions{display:flex;gap:8px;flex-wrap:wrap}
+.op-sheet{--g1:#0B6B3A;--g2:#15803D;--gl:#DCFCE7;--gx:#F0FDF4;background:linear-gradient(180deg,#F0FDF4 0%,#fff 22%);border:1px solid #BBF7D0;border-radius:14px;padding:14px;color:#14532D}
+.op-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:12px}
+.op-brand{display:flex;align-items:center;gap:10px;min-width:230px}
+.op-brand b{display:block;font-size:20px;color:#14532D;line-height:1.2}.op-brand small{display:block;font-size:12px;font-weight:700;color:#15803D;letter-spacing:.06em}
+.op-logo{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-size:22px;color:#fff;background:radial-gradient(circle at 35% 30%,#22C55E,#0B6B3A);border:3px solid #fff;box-shadow:0 0 0 2px #15803D}
+.op-title{flex:1;min-width:300px;text-align:center}
+.op-title h3{margin:0;display:inline-block;padding:7px 22px;border-radius:999px;color:#fff;font-size:21px;background:linear-gradient(90deg,#0B6B3A,#15803D);box-shadow:0 3px 10px rgba(21,128,61,.3)}
+.op-title h3 em{font-style:normal;color:#FDE047}
+.op-title p{margin:6px auto 0;display:inline-block;padding:3px 18px;border:2px solid #86EFAC;border-radius:999px;background:#fff;font-weight:700;font-size:14px;color:#14532D}
+.op-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.op-box{border:2px solid #86EFAC;border-radius:14px;background:#fff;overflow:hidden}
+.op-box h4{margin:0;display:flex;align-items:center;gap:10px;padding:7px 12px;color:#fff;font-size:17px;background:linear-gradient(90deg,#0B6B3A,#16A34A)}
+.op-ico{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;background:#fff;color:#0B6B3A;font-size:16px;box-shadow:0 0 0 2px #BBF7D0}
+.op-table{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
+.op-table th{position:static;padding:5px 6px;text-align:center;font-weight:700;color:#14532D;background:#DCFCE7;border-bottom:0;white-space:nowrap}
+.op-table th.op-h-msr{background:#8B5CF6;color:#fff;border-radius:6px 6px 0 0}.op-table th.op-h-prov{background:#14B8A6;color:#fff;border-radius:6px 6px 0 0}.op-table th.op-h-reg{background:#3B82F6;color:#fff;border-radius:6px 6px 0 0}
+.op-table td{padding:4px 6px;border-bottom:1px dashed #D1FAE5;vertical-align:middle}
+.op-table tbody tr:hover{background:#F0FDF4}
+.op-i{width:30px}.op-i span{display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#15803D;color:#fff;font-size:11.5px;font-weight:800}
+.op-l{font-weight:500}
+.op-c{text-align:center;white-space:nowrap;width:86px}
+.op-n{text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;width:96px}
+.op-yes{color:#16A34A;font-size:16px}.op-no{color:#F97316;font-size:16px}.op-star{color:#F59E0B;font-size:14px;margin-left:4px}.op-na{color:#94A3B8}
+.op-tot td{background:#ECFCCB;border-bottom:0;font-weight:800;color:#14532D;text-align:center;padding:6px}
+.op-tot td:first-child{text-align:center}
+.op-pill{display:inline-block;padding:2px 10px;border-radius:8px;background:#EDE9FE;color:#6D28D9;font-weight:800}
+.op-foot{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:12px}
+.op-sum{flex:1;min-width:320px;padding:9px 18px;border-radius:999px;color:#fff;font-size:17px;font-weight:700;background:linear-gradient(90deg,#0B6B3A,#15803D)}
+.op-sum b{color:#FDE047}
+.op-note{flex:1;min-width:300px;font-size:12px;color:#334155;border-left:3px solid #15803D;padding-left:10px}
+.op-note .op-yes,.op-note .op-no{font-size:12px}.op-note .op-star{font-size:11px;margin-left:0}
+@media(max-width:900px){.op-grid{grid-template-columns:1fr}.op-title{text-align:left}}
+@media print{body.print-op .app>*:not(main),body.print-op #content>*:not(.main-grid),body.print-op .main-grid>*:not(.op-card),body.print-op .op-card>.card-head{display:none!important}
+ body.print-op .op-card{border:0;padding:0;box-shadow:none}
+ body.print-op .op-sheet{-webkit-print-color-adjust:exact;print-color-adjust:exact;zoom:.78}
+ .op-sheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
