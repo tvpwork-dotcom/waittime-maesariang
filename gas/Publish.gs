@@ -17,11 +17,22 @@ function runPublish_(user, batchId, action) {
     catch (e) { log_(batchId, user, action, '', 'FAILED', snap.hash, 0, [e.message], [], 'อ่านชุดข้อมูลไม่ได้'); return { ok: false, message: e.message }; }
     var v = WTCore.validatePublicSummary(pub);
     if (!v.ok) { log_(batchId, user, action, '', 'FAILED', snap.hash, 0, v.errors, [], 'ชุดข้อมูลไม่ผ่านการตรวจก่อนเผยแพร่'); return { ok: false, message: 'ชุดข้อมูลไม่ผ่านการตรวจ: ' + v.errors.join('; ') }; }
+    var cfg = getConfig_();
+    // กันข้อมูลมาตรการถอยหลัง: ถ้าหน้าเว็บมีข้อมูลมาตรการที่ใหม่กว่าชุดนี้ ให้คงข้อมูลมาตรการบนหน้าเว็บไว้
+    var measNote = '';
+    if (String(cfg.PUBLISH_TO_GITHUB).toUpperCase() === 'TRUE') {
+      var cur = githubReadPublished_();
+      var curM = cur && cur.measures, newM = pub.measures;
+      if (curM && curM.updated_max && (!newM || !newM.updated_max || String(curM.updated_max) > String(newM.updated_max))) {
+        pub.measures = curM;
+        measNote = 'คงข้อมูลมาตรการที่ใหม่กว่าบนหน้าเว็บ (' + curM.updated_max + ') แทนข้อมูลมาตรการในชุดนี้ (' + (newM && newM.updated_max || '-') + ')';
+        if (!WTCore.validatePublicSummary(pub).ok) { pub.measures = newM; measNote = ''; }
+      }
+    }
     var publishedAt = nowIso_();
     pub.published_at = publishedAt;
     pub.system_version = APP_VERSION;
     var json = JSON.stringify(pub);
-    var cfg = getConfig_();
     var targets = [];
     if (String(cfg.PUBLISH_TO_GITHUB).toUpperCase() === 'TRUE') {
       var gh = githubPutFile_(json, '[dashboard] เผยแพร่ข้อมูลชุด ' + batchId + ' (' + action + ')');
@@ -35,11 +46,23 @@ function runPublish_(user, batchId, action) {
     props_().setProperty('PUBLISHED_AT', publishedAt);
     setSnapshotStatus_(batchId, 'PUBLISHED', publishedAt, user);
     putPublishedCache_(json);
-    log_(batchId, user, action, targets.join(', '), 'PUBLISHED', snap.hash, 0, [], [], action === 'ROLLBACK' ? 'ย้อนกลับไปชุด ' + batchId : 'เผยแพร่สำเร็จ');
-    return { ok: true, batch_id: batchId, published_at: publishedAt, targets: targets, message: (action === 'ROLLBACK' ? 'ย้อนกลับเป็นชุด ' : 'เผยแพร่ชุด ') + batchId + ' สำเร็จ (' + targets.join(', ') + ')' };
+    log_(batchId, user, action, targets.join(', '), 'PUBLISHED', snap.hash, 0, [], [], (action === 'ROLLBACK' ? 'ย้อนกลับไปชุด ' + batchId : 'เผยแพร่สำเร็จ') + (measNote ? ' — ' + measNote : ''));
+    return { ok: true, batch_id: batchId, published_at: publishedAt, targets: targets, message: (action === 'ROLLBACK' ? 'ย้อนกลับเป็นชุด ' : 'เผยแพร่ชุด ') + batchId + ' สำเร็จ (' + targets.join(', ') + ')' + (measNote ? ' — ' + measNote : '') };
   } finally {
     lock.releaseLock();
   }
+}
+
+/** อ่านไฟล์ที่เผยแพร่อยู่บน GitHub (คืน null ถ้าอ่านไม่ได้) */
+function githubReadPublished_() {
+  try {
+    var token = prop_('GITHUB_TOKEN'), repo = prop_('GITHUB_REPO'), branch = prop_('GITHUB_BRANCH') || 'main', path = prop_('GITHUB_PATH') || 'docs/data/public-summary.json';
+    if (!token || !/^[\w.-]+\/[\w.-]+$/.test(repo || '')) return null;
+    var url = 'https://api.github.com/repos/' + repo + '/contents/' + path.split('/').map(encodeURIComponent).join('/') + '?ref=' + encodeURIComponent(branch);
+    var r = UrlFetchApp.fetch(url, { method: 'get', headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github.raw+json', 'X-GitHub-Api-Version': '2022-11-28' }, muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) return null;
+    return JSON.parse(r.getContentText('UTF-8'));
+  } catch (e) { return null; }
 }
 
 /** เขียนไฟล์ไปยัง GitHub ผ่าน Contents API */
