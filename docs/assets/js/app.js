@@ -97,6 +97,12 @@
     var ver = (document.querySelector('meta[name="app-version"]') || {}).content || '';
     $('appVersion').innerHTML = '<i class="fa-solid fa-code-branch"></i> ' + esc(ver) + ' · ระบบ v' + esc(p.system_version);
     $('footVersion').textContent = ver + ' (ระบบ v' + p.system_version + ')';
+    var srcPerf = p.source && p.source.perf_source_updated_max, srcMeas = p.measures && p.measures.updated_max;
+    var tPerf = srcPerf ? new Date(srcPerf).getTime() : NaN, mm = srcMeas ? /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/.exec(srcMeas) : null;
+    var tMeas = mm ? new Date(mm[1] + 'T' + mm[2] + ':00Z').getTime() : NaN;
+    var tSrc = Math.max(isNaN(tPerf) ? -Infinity : tPerf, isNaN(tMeas) ? -Infinity : tMeas);
+    $('hdrSource').innerHTML = 'ข้อมูลศูนย์ข้อมูลเขตสุขภาพที่ 1 อัปเดตล่าสุด <b class="nowrap">' + esc(isFinite(tSrc) ? C.formatThaiDateTime(new Date(tSrc).toISOString()) : '–') + '</b>';
+    $('hdrSource').parentNode.title = 'ข้อมูลเวลารอคอย: ' + C.formatThaiDateTime(srcPerf) + ' · ข้อมูลมาตรการ: ' + measTime(srcMeas);
     $('hdrPublished').textContent = 'เผยแพร่ข้อมูล ' + (p.published_at ? C.formatThaiDateTime(p.published_at) : 'ยังไม่เผยแพร่');
     $('footPublished').textContent = p.published_at ? C.formatThaiDateTime(p.published_at) : '–';
     $('footBatch').textContent = p.batch_id || '–';
@@ -404,7 +410,7 @@
         '<td class="num">' + r.prov_count + '</td><td class="num">' + f1(r.prov_pct_all) + '% <span class="muted">(÷' + r.prov_den_all + ')</span></td><td class="num">' + (r.prov_pct_reported === null ? '–' : f1(r.prov_pct_reported) + '%') + ' <span class="muted">(÷' + r.prov_den_reported + ')</span></td>' +
         '<td class="num">' + r.region_count + '</td><td class="num">' + f1(r.region_pct_all) + '% <span class="muted">(÷' + r.region_den_all + ')</span></td><td class="num">' + (r.region_pct_reported === null ? '–' : f1(r.region_pct_reported) + '%') + ' <span class="muted">(÷' + r.region_den_reported + ')</span></td></tr>';
     }).join('');
-    var html = '<h2 class="section-title">ช. มาตรการลดเวลารอคอย <span class="tag">ข้อมูลต้นทางอัปเดตล่าสุด ' + esc(measTime(m.updated_max)) + '</span></h2>' + '<div class="main-grid">' + measureOnePage(pub) + measureReport(pub) + '</div>' + measureBoard(pub) + cards +
+    var html = '<h2 class="section-title">ช. มาตรการลดเวลารอคอย <span class="tag">ข้อมูลศูนย์ข้อมูลเขตสุขภาพที่ 1 อัปเดตล่าสุด ' + esc(measTime(m.updated_max)) + '</span></h2>' + '<div class="main-grid">' + measureOnePage(pub) + measureReport(pub) + '</div>' + measureBoard(pub) + cards +
       '<div class="main-grid">' +
       card('teal', 'col-12', 'ร้อยละของโรงพยาบาลที่รายงานว่าทำแต่ละมาตรการ', 'ตัวหาร = โรงพยาบาลที่ส่งรายงานหมวดนั้น · เครื่องหมาย ✔ หน้าชื่อ = แม่สะเรียงรายงานว่าทำ', legend([[pub.target.province_label, COLORS.prov], [pub.target.region_label, COLORS.region]]) + '<div class="chart-box" style="height:' + Math.max(520, rows.length * 34) + 'px"><canvas id="chMeasures" role="img" aria-label="กราฟมาตรการ"></canvas></div>' +
         analysisHtml(C.analyzeMeasures(pub)) +
@@ -453,7 +459,7 @@
     };
     var sheet = '<div class="op-sheet" id="opSheet">' +
       '<header class="op-head"><div class="op-brand"><span class="op-logo"><i class="fa-solid fa-hospital"></i></span><div><b>โรงพยาบาลแม่สะเรียง</b><small>MAESARIANG HOSPITAL</small></div></div>' +
-      '<div class="op-title"><h3>สรุปมาตรการลดเวลารอคอย: <em>คัดกรอง · พบแพทย์ · รับยา · ER</em></h3><p>รพ.แม่สะเรียง เทียบ' + esc(pl) + ' (' + pd + ' รพ.) และ' + esc(rl) + ' (' + rd + ' รพ.)</p><div class="op-date"><i class="fa-regular fa-calendar-check"></i> ข้อมูลต้นทางอัปเดตล่าสุด <b>' + esc(measTime(m.updated_max)) + '</b> · แม่สะเรียงส่งรายงานล่าสุด <b>' + esc(measTime(measHospLatest(m))) + '</b></div></div></header>' +
+      '<div class="op-title"><h3>สรุปมาตรการลดเวลารอคอย: <em>คัดกรอง · พบแพทย์ · รับยา · ER</em></h3><p>รพ.แม่สะเรียง เทียบ' + esc(pl) + ' (' + pd + ' รพ.) และ' + esc(rl) + ' (' + rd + ' รพ.)</p><div class="op-date"><i class="fa-regular fa-calendar-check"></i> ข้อมูลศูนย์ข้อมูลเขตสุขภาพที่ 1 อัปเดตล่าสุด <b>' + esc(measTime(m.updated_max)) + '</b> · แม่สะเรียงส่งรายงานล่าสุด <b>' + esc(measTime(measHospLatest(m))) + '</b></div></div></header>' +
       '<div class="op-grid">' + S.groups.map(box).join('') + '</div>' +
       '<footer class="op-foot"><div class="op-sum"><i class="fa-solid fa-chart-column"></i> รวม ' + t.items + ' มาตรการ: <b>แม่สะเรียง ' + t.hosp_done + ' ข้อ (' + pc(t.hosp_pct) + ')</b> | ' + esc(pl) + ' ' + pc(t.prov_pct) + ' | ' + esc(rl) + ' ' + pc(t.region_pct) + '</div>' +
       '<div class="op-note"><b>หมายเหตุ:</b> <i class="fa-solid fa-check op-yes"></i> ดำเนินการแล้ว · <i class="fa-solid fa-xmark op-no"></i> ยังไม่ได้เลือก · <i class="fa-solid fa-star op-star"></i> รพ.ในจังหวัดทำแล้ว ≥ ' + S.star_pct + '% · n/N = รพ.ที่ทำ/รพ.ที่ส่งรายงาน (จังหวัดรวมแม่สะเรียง) · ไม่รวมข้อ "อื่นๆ (ระบุเอง)" · ที่มา: ศูนย์ข้อมูลเขตสุขภาพที่ 1</div></footer></div>';
@@ -521,7 +527,7 @@
     if (notDone.length) items.push({ t: 'ข้อที่แม่สะเรียงยังไม่ได้เลือก ' + notDone.length + ' ข้อ:', x: notDone.map(function (x) { return x.r.label; }).join(' · ') });
     else items.push({ t: 'ครบทุกข้อ:', x: 'แม่สะเรียงรายงานว่าดำเนินการครบทั้ง ' + t.items + ' มาตรการ' });
     items.push({ t: 'ข้อควรระวัง:', x: 'สถานะมาจากแบบรายงานที่ รพ.เลือกเอง ระบบไม่เชื่อมโยงมาตรการกับผลลัพธ์เวลารอคอยจนกว่าจะมีหลักฐานและข้อมูลก่อน-หลังดำเนินการ' });
-    return '<article class="card card-top-green col-12 mr-card"><div class="card-head"><div><h3>รายงานสรุปมาตรการลดเวลารอคอย</h3><div class="card-sub">รพ.แม่สะเรียง เทียบ' + esc(pl.replace(/^จ\./, 'จังหวัด')) + ' (' + pd + ' รพ.) และ' + esc(rl) + ' (' + rd + ' รพ.) ที่ส่งรายงานมาตรการ · ข้อมูลต้นทางอัปเดตล่าสุด ' + esc(measTime(S.updated_max)) + '</div></div></div>' +
+    return '<article class="card card-top-green col-12 mr-card"><div class="card-head"><div><h3>รายงานสรุปมาตรการลดเวลารอคอย</h3><div class="card-sub">รพ.แม่สะเรียง เทียบ' + esc(pl.replace(/^จ\./, 'จังหวัด')) + ' (' + pd + ' รพ.) และ' + esc(rl) + ' (' + rd + ' รพ.) ที่ส่งรายงานมาตรการ · ข้อมูลศูนย์ข้อมูลเขตสุขภาพที่ 1 อัปเดตล่าสุด ' + esc(measTime(S.updated_max)) + '</div></div></div>' +
       kpi + bars + analysisHtml(items) + '</article>';
   }
 
@@ -578,7 +584,7 @@
       card('blue', 'col-12', 'ข้อมูลชุดที่แสดง', '', '<div class="cover-grid">' +
         ci('ชุดข้อมูล', pub.batch_id || '–') + ci('วันเผยแพร่ล่าสุด', pub.published_at ? C.formatThaiDateTime(pub.published_at) : 'ยังไม่เผยแพร่') +
         ci('ดึงข้อมูลผลงานสำเร็จล่าสุด', C.formatThaiDateTime(src.perf_fetched_at)) + ci('ดึงข้อมูลมาตรการสำเร็จล่าสุด', C.formatThaiDateTime(src.measures_fetched_at)) +
-        ci('ต้นทางอัปเดตข้อมูลผลงานล่าสุด', C.formatThaiDateTime(src.perf_source_updated_max)) + ci('วิธีรับข้อมูล', src.method === 'api' ? 'ดึงจาก API สาธารณะของต้นทาง' : src.method === 'file' ? 'นำเข้าไฟล์โดยผู้ดูแล' : src.method) +
+        ci('ข้อมูลศูนย์ข้อมูลเขตสุขภาพที่ 1 (เวลารอคอย) อัปเดตล่าสุด', C.formatThaiDateTime(src.perf_source_updated_max)) + ci('วิธีรับข้อมูล', src.method === 'api' ? 'ดึงจาก API สาธารณะของต้นทาง' : src.method === 'file' ? 'นำเข้าไฟล์โดยผู้ดูแล' : src.method) +
         ci('เกณฑ์ข้อมูลกลุ่มเล็ก', 'ซ่อนค่าเมื่อ n < ' + pub.policy.suppress_below + ' · ข้อมูลน้อยเมื่อ n < ' + pub.policy.low_n) + ci('สถานะการโหลดในหน้านี้', state.stale ? 'ข้อมูลชุดเดิม (โหลดใหม่ไม่สำเร็จ)' : 'โหลดสำเร็จ') +
         '</div>' + (src.note ? '<div class="note-box">' + esc(src.note) + '</div>' : '')) +
       card('purple', 'col-12', 'ช่วงที่ข้อมูลครอบคลุม', 'ข้อมูลปีงบประมาณที่ยังไม่ครบ 12 เดือนเป็นข้อมูลระหว่างปี การเทียบกับข้อมูลเต็มปีหรือช่วงเดือนต่างกันต้องระวังผลจากฤดูกาล', tableBox('tbCoverage', 'ความครอบคลุมรายปี', covHead, cov)) +

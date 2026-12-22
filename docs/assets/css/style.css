@@ -433,3 +433,5 @@ a.view-tab{text-decoration:none;color:var(--text-dark)}
  body.print-op .op-sheet{-webkit-print-color-adjust:exact;print-color-adjust:exact;zoom:.78}
  .op-sheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .op-date{margin-top:6px;font-size:13.5px;color:#14532D}.op-date b{color:#B91C1C}.op-date i{color:#15803D;margin-right:4px}
+.src-update{background:#DCFCE7;color:#15803D}
+.src-update .nowrap{white-space:nowrap}.src-update{text-align:right;max-width:460px}
