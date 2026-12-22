@@ -395,7 +395,7 @@
     var m = pub.measures, rows = C.measureRows(pub);
     var cards = '<div class="kpi-grid">' + C.MEASURE_CATALOG.map(function (g) {
       var hs = m.hosp[g.key], done = rows.filter(function (r) { return r.station === g.key && r.hosp_status === 'DONE'; }).length;
-      var sub = hs.reported ? 'ส่งรายงานล่าสุด ' + esc(hs.updated_at || '–') + ' · หลักฐานแนบ ' + hs.evidence_files + ' ไฟล์' : 'ไม่ปรากฏในรายงานของแม่สะเรียง';
+      var sub = hs.reported ? 'ส่งรายงานล่าสุด ' + esc(measTime(hs.updated_at)) + ' · หลักฐานแนบ ' + hs.evidence_files + ' ไฟล์' : 'ไม่ปรากฏในรายงานของแม่สะเรียง';
       return '<div class="kpi"><i class="fa-solid fa-list-check kpi-ico"></i><div class="kpi-title">' + esc(g.full) + '</div><div class="kpi-value">' + (hs.reported ? done + '/' + g.items.length : '–') + '</div><div class="kpi-unit">มาตรการที่แม่สะเรียงรายงานว่าทำ</div><div class="kpi-n">' + sub + '</div><div class="kpi-sub"><span class="chip">จังหวัดส่งรายงานหมวดนี้ ' + m.prov.stations[g.key].reported + '/' + m.prov.hospitals_total + ' รพ.</span><span class="chip">เขต ' + m.region.stations[g.key].reported + '/' + m.region.hospitals_total + ' รพ.</span></div></div>';
     }).join('') + '</div>';
     var head = '<tr><th>หมวด</th><th>มาตรการ</th><th>แม่สะเรียง</th><th class="num">จังหวัด: รพ.ที่ทำ</th><th class="num">% ของ รพ.ทั้งหมด</th><th class="num">% ของ รพ.ที่ส่งหมวดนี้</th><th class="num">เขต: รพ.ที่ทำ</th><th class="num">% ของ รพ.ทั้งหมด</th><th class="num">% ของ รพ.ที่ส่งหมวดนี้</th></tr>';
@@ -404,7 +404,7 @@
         '<td class="num">' + r.prov_count + '</td><td class="num">' + f1(r.prov_pct_all) + '% <span class="muted">(÷' + r.prov_den_all + ')</span></td><td class="num">' + (r.prov_pct_reported === null ? '–' : f1(r.prov_pct_reported) + '%') + ' <span class="muted">(÷' + r.prov_den_reported + ')</span></td>' +
         '<td class="num">' + r.region_count + '</td><td class="num">' + f1(r.region_pct_all) + '% <span class="muted">(÷' + r.region_den_all + ')</span></td><td class="num">' + (r.region_pct_reported === null ? '–' : f1(r.region_pct_reported) + '%') + ' <span class="muted">(÷' + r.region_den_reported + ')</span></td></tr>';
     }).join('');
-    var html = '<h2 class="section-title">ช. มาตรการลดเวลารอคอย <span class="tag">ข้อมูลรายงานล่าสุด ' + esc(m.updated_max || '–') + '</span></h2>' + '<div class="main-grid">' + measureOnePage(pub) + measureReport(pub) + '</div>' + measureBoard(pub) + cards +
+    var html = '<h2 class="section-title">ช. มาตรการลดเวลารอคอย <span class="tag">ข้อมูลต้นทางอัปเดตล่าสุด ' + esc(measTime(m.updated_max)) + '</span></h2>' + '<div class="main-grid">' + measureOnePage(pub) + measureReport(pub) + '</div>' + measureBoard(pub) + cards +
       '<div class="main-grid">' +
       card('teal', 'col-12', 'ร้อยละของโรงพยาบาลที่รายงานว่าทำแต่ละมาตรการ', 'ตัวหาร = โรงพยาบาลที่ส่งรายงานหมวดนั้น · เครื่องหมาย ✔ หน้าชื่อ = แม่สะเรียงรายงานว่าทำ', legend([[pub.target.province_label, COLORS.prov], [pub.target.region_label, COLORS.region]]) + '<div class="chart-box" style="height:' + Math.max(520, rows.length * 34) + 'px"><canvas id="chMeasures" role="img" aria-label="กราฟมาตรการ"></canvas></div>' +
         analysisHtml(C.analyzeMeasures(pub)) +
@@ -417,6 +417,16 @@
         ds(pub.target.province_label, rows.map(function (r) { return r.prov_pct_reported; }), COLORS.prov),
         ds(pub.target.region_label, rows.map(function (r) { return r.region_pct_reported; }), COLORS.region)], { horizontal: true, unit: '%', max: 100 });
     } };
+  }
+
+  // เวลาในข้อมูลมาตรการของต้นทางเป็น UTC (รูปแบบ "YYYY-MM-DD HH:MM") แปลงเป็นเวลาไทย
+  function measTime(u) {
+    if (!u) return '–';
+    var m = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/.exec(String(u));
+    return m ? C.formatThaiDateTime(m[1] + 'T' + m[2] + ':00Z') : String(u);
+  }
+  function measHospLatest(m) {
+    return Object.keys(m.hosp || {}).reduce(function (a, k) { var u = m.hosp[k] && m.hosp[k].updated_at; return u && u > a ? u : a; }, '') || null;
   }
 
   // อินโฟกราฟิกสรุปหน้าเดียว (one-page) — ตารางมาตรการ 4 หมวด แม่สะเรียง เทียบจังหวัด/เขต
@@ -443,7 +453,7 @@
     };
     var sheet = '<div class="op-sheet" id="opSheet">' +
       '<header class="op-head"><div class="op-brand"><span class="op-logo"><i class="fa-solid fa-hospital"></i></span><div><b>โรงพยาบาลแม่สะเรียง</b><small>MAESARIANG HOSPITAL</small></div></div>' +
-      '<div class="op-title"><h3>สรุปมาตรการลดเวลารอคอย: <em>คัดกรอง · พบแพทย์ · รับยา · ER</em></h3><p>รพ.แม่สะเรียง เทียบ' + esc(pl) + ' (' + pd + ' รพ.) และ' + esc(rl) + ' (' + rd + ' รพ.) · ข้อมูลรายงานล่าสุด ' + esc(m.updated_max || '–') + '</p></div></header>' +
+      '<div class="op-title"><h3>สรุปมาตรการลดเวลารอคอย: <em>คัดกรอง · พบแพทย์ · รับยา · ER</em></h3><p>รพ.แม่สะเรียง เทียบ' + esc(pl) + ' (' + pd + ' รพ.) และ' + esc(rl) + ' (' + rd + ' รพ.)</p><div class="op-date"><i class="fa-regular fa-calendar-check"></i> ข้อมูลต้นทางอัปเดตล่าสุด <b>' + esc(measTime(m.updated_max)) + '</b> · แม่สะเรียงส่งรายงานล่าสุด <b>' + esc(measTime(measHospLatest(m))) + '</b></div></div></header>' +
       '<div class="op-grid">' + S.groups.map(box).join('') + '</div>' +
       '<footer class="op-foot"><div class="op-sum"><i class="fa-solid fa-chart-column"></i> รวม ' + t.items + ' มาตรการ: <b>แม่สะเรียง ' + t.hosp_done + ' ข้อ (' + pc(t.hosp_pct) + ')</b> | ' + esc(pl) + ' ' + pc(t.prov_pct) + ' | ' + esc(rl) + ' ' + pc(t.region_pct) + '</div>' +
       '<div class="op-note"><b>หมายเหตุ:</b> <i class="fa-solid fa-check op-yes"></i> ดำเนินการแล้ว · <i class="fa-solid fa-xmark op-no"></i> ยังไม่ได้เลือก · <i class="fa-solid fa-star op-star"></i> รพ.ในจังหวัดทำแล้ว ≥ ' + S.star_pct + '% · n/N = รพ.ที่ทำ/รพ.ที่ส่งรายงาน (จังหวัดรวมแม่สะเรียง) · ไม่รวมข้อ "อื่นๆ (ระบุเอง)" · ที่มา: ศูนย์ข้อมูลเขตสุขภาพที่ 1</div></footer></div>';
@@ -511,7 +521,7 @@
     if (notDone.length) items.push({ t: 'ข้อที่แม่สะเรียงยังไม่ได้เลือก ' + notDone.length + ' ข้อ:', x: notDone.map(function (x) { return x.r.label; }).join(' · ') });
     else items.push({ t: 'ครบทุกข้อ:', x: 'แม่สะเรียงรายงานว่าดำเนินการครบทั้ง ' + t.items + ' มาตรการ' });
     items.push({ t: 'ข้อควรระวัง:', x: 'สถานะมาจากแบบรายงานที่ รพ.เลือกเอง ระบบไม่เชื่อมโยงมาตรการกับผลลัพธ์เวลารอคอยจนกว่าจะมีหลักฐานและข้อมูลก่อน-หลังดำเนินการ' });
-    return '<article class="card card-top-green col-12 mr-card"><div class="card-head"><div><h3>รายงานสรุปมาตรการลดเวลารอคอย</h3><div class="card-sub">รพ.แม่สะเรียง เทียบ' + esc(pl.replace(/^จ\./, 'จังหวัด')) + ' (' + pd + ' รพ.) และ' + esc(rl) + ' (' + rd + ' รพ.) ที่ส่งรายงานมาตรการ · ข้อมูลรายงานล่าสุด ' + esc(S.updated_max || '–') + '</div></div></div>' +
+    return '<article class="card card-top-green col-12 mr-card"><div class="card-head"><div><h3>รายงานสรุปมาตรการลดเวลารอคอย</h3><div class="card-sub">รพ.แม่สะเรียง เทียบ' + esc(pl.replace(/^จ\./, 'จังหวัด')) + ' (' + pd + ' รพ.) และ' + esc(rl) + ' (' + rd + ' รพ.) ที่ส่งรายงานมาตรการ · ข้อมูลต้นทางอัปเดตล่าสุด ' + esc(measTime(S.updated_max)) + '</div></div></div>' +
       kpi + bars + analysisHtml(items) + '</article>';
   }
 
