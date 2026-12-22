@@ -461,10 +461,11 @@
       '<header class="op-head"><div class="op-brand"><span class="op-logo"><i class="fa-solid fa-hospital"></i></span><div><b>โรงพยาบาลแม่สะเรียง</b><small>MAESARIANG HOSPITAL</small></div></div>' +
       '<div class="op-title"><h3>สรุปมาตรการลดเวลารอคอย: <em>คัดกรอง · พบแพทย์ · รับยา · ER</em></h3><p>รพ.แม่สะเรียง เทียบ' + esc(pl) + ' (' + pd + ' รพ.) และ' + esc(rl) + ' (' + rd + ' รพ.)</p><div class="op-date"><i class="fa-regular fa-calendar-check"></i> ข้อมูลศูนย์ข้อมูลเขตสุขภาพที่ 1 อัปเดตล่าสุด <b>' + esc(measTime(m.updated_max)) + '</b> · แม่สะเรียงส่งรายงานล่าสุด <b>' + esc(measTime(measHospLatest(m))) + '</b></div></div></header>' +
       '<div class="op-grid">' + S.groups.map(box).join('') + '</div>' +
+      '<section class="op-analysis"><h4><i class="fa-solid fa-magnifying-glass-chart"></i> สรุปวิเคราะห์มาตรการ</h4><ul>' + measureAnalysisItems(S).map(function (i) { return '<li><b>' + esc(i.t) + '</b> ' + esc(i.x) + '</li>'; }).join('') + '</ul></section>' +
       '<footer class="op-foot"><div class="op-sum"><i class="fa-solid fa-chart-column"></i> รวม ' + t.items + ' มาตรการ: <b>แม่สะเรียง ' + t.hosp_done + ' ข้อ (' + pc(t.hosp_pct) + ')</b> | ' + esc(pl) + ' ' + pc(t.prov_pct) + ' | ' + esc(rl) + ' ' + pc(t.region_pct) + '</div>' +
       '<div class="op-note"><b>หมายเหตุ:</b> <i class="fa-solid fa-check op-yes"></i> ดำเนินการแล้ว · <i class="fa-solid fa-xmark op-no"></i> ยังไม่ได้เลือก · <i class="fa-solid fa-star op-star"></i> รพ.ในจังหวัดทำแล้ว ≥ ' + S.star_pct + '% · n/N = รพ.ที่ทำ/รพ.ที่ส่งรายงาน (จังหวัดรวมแม่สะเรียง) · ไม่รวมข้อ "อื่นๆ (ระบุเอง)" · ที่มา: ศูนย์ข้อมูลเขตสุขภาพที่ 1</div></footer></div>';
     return '<article class="card card-top-green col-12 op-card"><div class="card-head"><div><h3>อินโฟกราฟิกสรุปมาตรการ (หน้าเดียว)</h3><div class="card-sub">ใช้ตัวเลขชุดล่าสุดที่เผยแพร่ ปรับอัตโนมัติทุกครั้งที่อัปเดตข้อมูล</div></div>' +
-      '<div class="op-actions no-print"><button type="button" class="source-btn" data-op="png"><i class="fa-solid fa-image"></i> บันทึกรูป PNG</button><button type="button" class="source-btn" data-op="print"><i class="fa-solid fa-print"></i> พิมพ์ / PDF หน้าเดียว</button></div></div>' + sheet + '</article>';
+      '<div class="op-actions no-print"><button type="button" class="source-btn btn-xlsx" data-xlsx="tbMxAll"><i class="fa-solid fa-file-excel"></i> ส่งออก Excel</button><button type="button" class="source-btn" data-op="png"><i class="fa-solid fa-image"></i> บันทึกรูป PNG</button><button type="button" class="source-btn" data-op="print"><i class="fa-solid fa-print"></i> พิมพ์ / PDF หน้าเดียว</button></div></div>' + sheet + '</article>';
   }
 
   function onePageAction(kind) {
@@ -495,6 +496,28 @@
 
   // ตารางมาตรการรายหมวด (แม่สะเรียง เทียบจังหวัด/เขต) พร้อมส่งออก Excel แบบตัวเลข
   // รายงานสรุปมาตรการ (คำนวณจาก measureSummary · วิเคราะห์อย่างเดียว ไม่เชื่อมโยงกับผลลัพธ์เวลารอ)
+  function measureAnalysisItems(S) {
+    var t = S.total;
+    var pc = function (v) { return v == null ? '–' : Math.round(v) + '%'; };
+    var cmp = function (a, b) { return a == null || b == null ? '' : a > b ? 'สูงกว่า' : a < b ? 'ต่ำกว่า' : 'เท่ากับ'; };
+    var rows = [];
+    S.groups.forEach(function (g) { g.rows.forEach(function (r) { rows.push({ g: g, r: r }); }); });
+    var star = rows.filter(function (x) { return x.r.star; });
+    var lead = rows.filter(function (x) { return x.r.status === 'DONE' && x.r.region_pct != null && x.r.region_pct < 35; });
+    var notDone = rows.filter(function (x) { return x.r.status !== 'DONE'; });
+    var best = S.groups.slice().sort(function (a, b) { return (b.hosp_pct || 0) - (a.hosp_pct || 0); });
+    var items = [
+      { t: 'ภาพรวม:', x: 'แม่สะเรียงรายงานว่าดำเนินการ ' + t.hosp_done + ' จาก ' + t.items + ' มาตรการ (' + pc(t.hosp_pct) + ') ' + cmp(t.hosp_pct, t.prov_pct) + 'ค่าเฉลี่ยจังหวัด (' + pc(t.prov_pct) + ') และ' + cmp(t.hosp_pct, t.region_pct) + 'ค่าเฉลี่ยเขต (' + pc(t.region_pct) + ')' },
+      { t: 'รายหมวด:', x: best.map(function (g) { return g.title + ' ' + g.hosp_done + '/' + g.items; }).join(' · ') }
+    ];
+    if (lead.length) items.push({ t: 'แม่สะเรียงทำแล้ว แต่ในเขตยังทำน้อย (ต่ำกว่า 35%):', x: lead.map(function (x) { return x.r.label + ' (เขต ' + pc(x.r.region_pct) + ')'; }).join(' · ') });
+    if (star.length) items.push({ t: 'ยังไม่ได้เลือก แต่ รพ.ในจังหวัดทำแล้วตั้งแต่ ' + S.star_pct + '% (★):', x: star.map(function (x) { return x.r.label + ' (จังหวัด ' + pc(x.r.prov_pct) + ')'; }).join(' · ') });
+    if (notDone.length) items.push({ t: 'ข้อที่แม่สะเรียงยังไม่ได้เลือก ' + notDone.length + ' ข้อ:', x: notDone.map(function (x) { return x.r.label; }).join(' · ') });
+    else items.push({ t: 'ครบทุกข้อ:', x: 'แม่สะเรียงรายงานว่าดำเนินการครบทั้ง ' + t.items + ' มาตรการ' });
+    items.push({ t: 'ข้อควรระวัง:', x: 'สถานะมาจากแบบรายงานที่ รพ.เลือกเอง ระบบไม่เชื่อมโยงมาตรการกับผลลัพธ์เวลารอคอยจนกว่าจะมีหลักฐานและข้อมูลก่อน-หลังดำเนินการ' });
+    return items;
+  }
+
   function measureReport(pub) {
     var S = C.measureSummary(pub);
     if (!S) return '';
@@ -512,21 +535,7 @@
       return '<div class="mr-cat"><div class="mr-cat-h"><span class="mr-ic"><i class="fa-solid ' + (icons[g.key] || 'fa-list-check') + '"></i></span>' + esc(g.full) + '<span class="mr-cnt">' + (g.hosp_reported ? g.hosp_done + '/' + g.items + ' ข้อ' : 'ไม่ได้ส่งรายงาน') + '</span></div>' +
         bar('b-msr', 'แม่สะเรียง', g.hosp_pct) + bar('b-prov', 'จังหวัด', g.prov_pct) + bar('b-reg', 'เขต', g.region_pct) + '</div>';
     }).join('') + '</div>';
-    var rows = [];
-    S.groups.forEach(function (g) { g.rows.forEach(function (r) { rows.push({ g: g, r: r }); }); });
-    var star = rows.filter(function (x) { return x.r.star; });
-    var lead = rows.filter(function (x) { return x.r.status === 'DONE' && x.r.region_pct != null && x.r.region_pct < 35; });
-    var notDone = rows.filter(function (x) { return x.r.status !== 'DONE'; });
-    var best = S.groups.slice().sort(function (a, b) { return (b.hosp_pct || 0) - (a.hosp_pct || 0); });
-    var items = [
-      { t: 'ภาพรวม:', x: 'แม่สะเรียงรายงานว่าดำเนินการ ' + t.hosp_done + ' จาก ' + t.items + ' มาตรการ (' + pc(t.hosp_pct) + ') ' + cmp(t.hosp_pct, t.prov_pct) + 'ค่าเฉลี่ยจังหวัด (' + pc(t.prov_pct) + ') และ' + cmp(t.hosp_pct, t.region_pct) + 'ค่าเฉลี่ยเขต (' + pc(t.region_pct) + ')' },
-      { t: 'รายหมวด:', x: best.map(function (g) { return g.title + ' ' + g.hosp_done + '/' + g.items; }).join(' · ') }
-    ];
-    if (lead.length) items.push({ t: 'แม่สะเรียงทำแล้ว แต่ในเขตยังทำน้อย (ต่ำกว่า 35%):', x: lead.map(function (x) { return x.r.label + ' (เขต ' + pc(x.r.region_pct) + ')'; }).join(' · ') });
-    if (star.length) items.push({ t: 'ยังไม่ได้เลือก แต่ รพ.ในจังหวัดทำแล้วตั้งแต่ ' + S.star_pct + '% (★):', x: star.map(function (x) { return x.r.label + ' (จังหวัด ' + pc(x.r.prov_pct) + ')'; }).join(' · ') });
-    if (notDone.length) items.push({ t: 'ข้อที่แม่สะเรียงยังไม่ได้เลือก ' + notDone.length + ' ข้อ:', x: notDone.map(function (x) { return x.r.label; }).join(' · ') });
-    else items.push({ t: 'ครบทุกข้อ:', x: 'แม่สะเรียงรายงานว่าดำเนินการครบทั้ง ' + t.items + ' มาตรการ' });
-    items.push({ t: 'ข้อควรระวัง:', x: 'สถานะมาจากแบบรายงานที่ รพ.เลือกเอง ระบบไม่เชื่อมโยงมาตรการกับผลลัพธ์เวลารอคอยจนกว่าจะมีหลักฐานและข้อมูลก่อน-หลังดำเนินการ' });
+    var items = measureAnalysisItems(S);
     return '<article class="card card-top-green col-12 mr-card"><div class="card-head"><div><h3>รายงานสรุปมาตรการลดเวลารอคอย</h3><div class="card-sub">รพ.แม่สะเรียง เทียบ' + esc(pl.replace(/^จ\./, 'จังหวัด')) + ' (' + pd + ' รพ.) และ' + esc(rl) + ' (' + rd + ' รพ.) ที่ส่งรายงานมาตรการ · ข้อมูลศูนย์ข้อมูลเขตสุขภาพที่ 1 อัปเดตล่าสุด ' + esc(measTime(S.updated_max)) + '</div></div></div>' +
       kpi + bars + analysisHtml(items) + '</article>';
   }
@@ -562,7 +571,7 @@
     var allExp = '<table id="tbMxAll" hidden><thead>' + xHead + '</thead><tbody>' + S.groups.map(xRows).join('') + '<tr><td>รวมทุกหมวด</td><td></td><td>รวม ' + t.items + ' มาตรการ</td><td>ทำ ' + t.hosp_done + ' ข้อ (' + t.hosp_pct + '%)</td><td></td><td></td><td></td><td class="num">' + t.prov_pct + '</td><td></td><td></td><td class="num">' + t.region_pct + '</td></tr></tbody></table>';
     var banner = '<div class="ms-banner"><i class="fa-solid fa-chart-column"></i><div>รวม ' + t.items + ' มาตรการ: <b>แม่สะเรียง ' + t.hosp_done + ' ข้อ (' + pc(t.hosp_pct) + ')</b> · ' + esc(pl) + ' ' + pc(t.prov_pct) + ' · ' + esc(rl) + ' ' + pc(t.region_pct) + '</div><button type="button" class="source-btn" data-xlsx="tbMxAll"><i class="fa-solid fa-file-excel"></i> ส่งออก Excel ทั้ง ' + t.items + ' มาตรการ</button></div>';
     var note = '<div class="note-box"><b>วิธีอ่าน:</b> ✓ = แม่สะเรียงรายงานว่าดำเนินการ · ✗ = ส่งรายงานหมวดนี้แต่ไม่ได้เลือกข้อนี้ · ★ = แม่สะเรียงยังไม่ทำ แต่ รพ.ในจังหวัดที่ส่งรายงานทำแล้วตั้งแต่ ' + S.star_pct + '% ขึ้นไป · – = ไม่ปรากฏในรายงาน · ตัวเลข n/N = รพ.ที่ทำ / รพ.ที่ส่งรายงานมาตรการ (หมวดใดก็ได้ จังหวัดรวมแม่สะเรียง) ถ้า รพ.ไม่ได้ส่งหมวดนั้นจะนับเป็นไม่ได้ทำ · รวมหมวด = ข้อที่ทำทั้งหมด ÷ (รพ.ที่ส่งรายงาน × จำนวนข้อ) · เรียงข้อที่แม่สะเรียงทำก่อน แล้วตามร้อยละของจังหวัด</div>';
-    return '<div class="main-grid ms-grid">' + boards + '</div>' + banner + note + allExp;
+    return allExp; // ตารางรายหมวดถูกแทนด้วยอินโฟกราฟิกหน้าเดียว คงไว้เฉพาะตารางสำหรับส่งออก Excel
   }
 
   // ---- ซ. คุณภาพข้อมูล

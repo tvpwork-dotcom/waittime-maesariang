@@ -435,3 +435,6 @@ a.view-tab{text-decoration:none;color:var(--text-dark)}
 .op-date{margin-top:6px;font-size:13.5px;color:#14532D}.op-date b{color:#B91C1C}.op-date i{color:#15803D;margin-right:4px}
 .src-update{background:#DCFCE7;color:#15803D}
 .src-update .nowrap{white-space:nowrap}.src-update{text-align:right;max-width:460px}
+.op-analysis{margin-top:12px;border:2px solid #86EFAC;border-radius:14px;background:#fff;padding:10px 14px}
+.op-analysis h4{margin:0 0 6px;color:#0B6B3A;font-size:16px;display:flex;align-items:center;gap:8px}
+.op-analysis ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.55;color:#1E293B}.op-analysis li{margin-bottom:3px}.op-analysis li b{color:#15803D}
