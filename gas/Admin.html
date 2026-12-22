@@ -44,6 +44,13 @@
         <input type="file" id="fileInput" accept=".json,.csv,.txt,application/json,text/csv">
         <button class="btn" id="btnFile">นำเข้าไฟล์</button>
       </div>
+      <div class="tile tile-meas">
+        <h3>อัปเดตข้อมูลมาตรการ (วางจากเว็บ)</h3>
+        <p class="sub">ต้นทางไม่อนุญาตให้ระบบดึงข้อมูลมาตรการเอง ให้ทำ 3 ขั้น: <b>1)</b> กดปุ่มเปิดข้อมูลมาตรการ (เปิดแท็บใหม่) <b>2)</b> ในแท็บนั้นกด Ctrl+A แล้ว Ctrl+C <b>3)</b> กลับมาวางในช่องด้านล่าง แล้วกด "นำเข้ามาตรการ" ระบบจะใช้ผลงานเวลารอคอยชุดล่าสุดรวมเป็นชุดใหม่ แล้วกดเผยแพร่ตามปกติ</p>
+        <a class="btn" id="lnkMeasApi" href="https://trust.sansaihospital.go.th/api/public/opd-wait/measures" target="_blank" rel="noopener">1) เปิดข้อมูลมาตรการ</a>
+        <textarea id="measPaste" rows="4" placeholder="3) วางข้อมูลมาตรการที่คัดลอกมาที่นี่ (ขึ้นต้นด้วย [{&quot;id&quot;: …)"></textarea>
+        <button class="btn primary" id="btnMeasPaste">นำเข้ามาตรการ</button>
+      </div>
       <div class="tile">
         <h3>นำเข้าจากแท็บ (วางจาก Excel)</h3>
         <p class="sub">คัดลอกตารางจาก Excel ไปวางในแท็บ <b>นำเข้า_ผลงาน</b> หรือ <b>นำเข้า_มาตรการ</b> ของ Google Sheets (แถวแรกเป็นหัวคอลัมน์)</p>

@@ -375,3 +375,21 @@ a.view-tab{text-decoration:none;color:var(--text-dark)}
 .header h1{display:block}
 .h1-sub{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .h1-sub .badge{background:linear-gradient(90deg,var(--purple),var(--pink));color:#fff;font-size:.72rem;padding:4px 11px;border-radius:20px;font-weight:600}
+/* รายงานสรุปมาตรการ */
+.mr-card{border-top-color:#138A5B}
+.mr-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:6px 0 12px}
+.mr-kpi{border-radius:12px;padding:12px 14px;color:#fff;display:flex;flex-direction:column;gap:2px}
+.mr-kpi span{font-weight:700;font-size:.9rem;opacity:.95}.mr-kpi b{font-size:2rem;line-height:1.1}.mr-kpi b small{font-size:1rem;margin-left:4px}.mr-kpi em{font-style:normal;font-weight:700;opacity:.92}
+.mr-msr{background:linear-gradient(135deg,#7C3AED,#A855F7)}.mr-prov{background:linear-gradient(135deg,#0D9488,#14B8A6)}.mr-reg{background:linear-gradient(135deg,#1D4ED8,#3B82F6)}
+.mr-cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.mr-cat{border:1px solid #CDEBDD;border-radius:12px;padding:10px 12px;background:#FBFEFC}
+.mr-cat-h{display:flex;align-items:center;gap:8px;font-weight:800;color:#0F6A45;margin-bottom:6px;font-size:.95rem}
+.mr-ic{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#0F6A45;color:#fff;font-size:.85rem;flex:none}
+.mr-cnt{margin-left:auto;background:#EDE9FE;color:#6D28D9;border-radius:999px;padding:1px 9px;font-size:.8rem;white-space:nowrap}
+.mr-bar{display:grid;grid-template-columns:70px 1fr 44px;align-items:center;gap:8px;font-size:.85rem;margin:4px 0}
+.mr-bl{color:#475569;font-weight:600}.mr-bar b{text-align:right}
+.mr-track{height:12px;background:#EEF2F1;border-radius:6px;overflow:hidden}.mr-track i{display:block;height:100%;border-radius:6px}
+.b-msr{background:#8B5CF6}.b-prov{background:#14B8A6}.b-reg{background:#3B82F6}
+.ms-table th.ms-h-msr{background:#8B5CF6;color:#fff}.ms-table th.ms-h-prov{background:#14B8A6;color:#fff}.ms-table th.ms-h-reg{background:#3B82F6;color:#fff}
+@media(max-width:760px){.mr-kpis{grid-template-columns:1fr}}
+@media print{.mr-kpi,.mr-track i,.mr-ic,.ms-table th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}

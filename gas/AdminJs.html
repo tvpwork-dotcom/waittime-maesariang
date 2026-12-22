@@ -26,7 +26,7 @@
   }
   function setBusy(b, label) {
     state.busy = b;
-    ['btnFetch', 'btnFile', 'btnTabPerf', 'btnTabMeas'].forEach(function (id) { $(id).disabled = b; });
+    ['btnFetch', 'btnFile', 'btnTabPerf', 'btnTabMeas', 'btnMeasPaste'].forEach(function (id) { $(id).disabled = b; });
     document.querySelectorAll('[data-act]').forEach(function (el) { el.disabled = b; });
     $('btnPublish').disabled = b || !$('pvConfirm').checked;
     var r = $('result');
@@ -119,6 +119,12 @@
     rd.onload = function () { call('apiImportFile', [$('fileKind').value, f.name, String(rd.result)], afterStage, 'กำลังนำเข้าและตรวจไฟล์ ' + f.name + '…'); };
     rd.onerror = function () { showResult({ ok: false, message: 'อ่านไฟล์ไม่ได้' }); };
     rd.readAsText(f, 'UTF-8');
+  });
+  $('btnMeasPaste').addEventListener('click', function () {
+    var t = String($('measPaste').value || '').trim();
+    if (!t) { showResult({ ok: false, message: 'กรุณาวางข้อมูลมาตรการก่อน' }); return; }
+    if (t.charAt(0) !== '[') { showResult({ ok: false, message: 'ข้อมูลที่วางไม่ใช่ข้อมูลมาตรการจากต้นทาง (ต้องขึ้นต้นด้วย [ ) กรุณาคัดลอกจากแท็บที่เปิดด้วยปุ่ม 1) อีกครั้ง' }); return; }
+    call('apiImportFile', ['measures-json', 'paste-measures-api', t], function (res) { if (res && res.ok) $('measPaste').value = ''; afterStage(res); }, 'กำลังนำเข้าและตรวจข้อมูลมาตรการ…');
   });
   $('btnTabPerf').addEventListener('click', function () { call('apiImportFromTab', ['perf'], afterStage, 'กำลังนำเข้าจากแท็บผลงาน…'); });
   $('btnTabMeas').addEventListener('click', function () { call('apiImportFromTab', ['measures'], afterStage, 'กำลังนำเข้าจากแท็บมาตรการ…'); });
