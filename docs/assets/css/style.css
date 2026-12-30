@@ -438,3 +438,12 @@ a.view-tab{text-decoration:none;color:var(--text-dark)}
 .op-analysis{margin-top:12px;border:2px solid #86EFAC;border-radius:14px;background:#fff;padding:10px 14px}
 .op-analysis h4{margin:0 0 6px;color:#0B6B3A;font-size:16px;display:flex;align-items:center;gap:8px}
 .op-analysis ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.55;color:#1E293B}.op-analysis li{margin-bottom:3px}.op-analysis li b{color:#15803D}
+
+/* ---- ส่งออก PNG */
+.png-btn{color:#7C3AED;border-color:#DDD6FE;background:#F5F3FF;margin-left:6px;white-space:nowrap}
+.png-btn:disabled{opacity:.7;cursor:wait}
+.card-head{flex-wrap:wrap}
+.png-bar{display:flex;justify-content:flex-end;margin:0 0 6px}
+body.png-capture .png-btn,body.png-capture .png-bar,body.png-capture .source-btn,body.png-capture .op-actions,body.png-capture .home-fab{display:none!important}
+body.png-capture .table-wrap,body.png-capture .dt-wrap{max-height:none!important;overflow:visible!important}
+body.png-capture th{position:static!important}

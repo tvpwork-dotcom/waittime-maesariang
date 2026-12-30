@@ -167,6 +167,7 @@
     var html = fn();
     $('content').innerHTML = '<section class="section active" id="sec-' + state.tab + '" role="tabpanel" aria-labelledby="tab-' + state.tab + '">' + html.html + '</section>';
     if (html.after) html.after();
+    addPngButtons();
     writeHash();
     updateHomeFab();
   }
@@ -478,20 +479,89 @@
       window.print();
       return;
     }
-    var go = function () {
-      window.html2canvas(el, { scale: 2, backgroundColor: '#ffffff', useCORS: true }).then(function (cv) {
-        var a = document.createElement('a');
-        a.href = cv.toDataURL('image/png');
-        a.download = 'measures-onepage-' + new Date().toISOString().slice(0, 10) + '.png';
-        document.body.appendChild(a); a.click(); a.remove();
-      });
-    };
-    if (window.html2canvas) return go();
+    exportPng(el, 'measures-onepage');
+  }
+
+  // ---- ส่งออกรูป PNG: ทุกการ์ด (info) และทุกตาราง
+  function loadHtml2canvas(cb) {
+    if (window.html2canvas) return cb();
     var sc = document.createElement('script');
     sc.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
-    sc.onload = go;
-    sc.onerror = function () { alert('โหลดเครื่องมือบันทึกรูปไม่สำเร็จ กรุณาใช้ปุ่มพิมพ์ / PDF แทน'); };
+    sc.onload = cb;
+    sc.onerror = function () { setState('<i class="fa-solid fa-triangle-exclamation"></i> โหลดเครื่องมือบันทึกรูปไม่สำเร็จ กรุณาใช้ปุ่มพิมพ์ / PDF แทน', 'err'); };
     document.head.appendChild(sc);
+  }
+  function exportPng(el, key, btn) {
+    if (!el) return;
+    if (btn) { btn.disabled = true; btn.setAttribute('data-label', btn.innerHTML); btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> กำลังสร้างรูป…'; }
+    var done = function () { if (btn) { btn.disabled = false; btn.innerHTML = btn.getAttribute('data-label'); } };
+    var mark = 'png-' + Date.now();
+    el.setAttribute('data-png-root', mark);
+    loadHtml2canvas(function () {
+      window.html2canvas(el, {
+        scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false,
+        windowWidth: Math.max(document.documentElement.clientWidth, 1280),
+        onclone: function (doc) {
+          doc.body.classList.add('png-capture');
+          var root = doc.querySelector('[data-png-root="' + mark + '"]');
+          if (root && root.tagName === 'DETAILS') root.open = true;
+          if (root) root.querySelectorAll('details').forEach(function (d) { d.open = true; });
+        }
+      }).then(function (cv) {
+        el.removeAttribute('data-png-root');
+        var a = document.createElement('a');
+        a.href = cv.toDataURL('image/png');
+        a.download = 'waittime-' + String(key || 'export').replace(/[^\w-]+/g, '-') + '-' + new Date().toISOString().slice(0, 10) + '.png';
+        document.body.appendChild(a); a.click(); a.remove();
+        done();
+      }, function () { el.removeAttribute('data-png-root'); done(); });
+    });
+  }
+  var PNG_BTN = '<i class="fa-solid fa-image"></i> PNG';
+  function addPngButtons() {
+    var root = $('content');
+    // ตาราง: ปุ่ม PNG ข้างปุ่มส่งออก Excel ของตารางที่มองเห็น
+    root.querySelectorAll('[data-xlsx]').forEach(function (b) {
+      var id = b.getAttribute('data-xlsx'), t = document.getElementById(id);
+      if (!t || t.hidden || b.closest('.op-actions') || b.parentNode.querySelector('[data-png-table="' + id + '"]')) return;
+      var x = document.createElement('button');
+      x.type = 'button'; x.className = 'source-btn png-btn no-print'; x.setAttribute('data-png-table', id);
+      x.title = 'บันทึกตารางนี้เป็นรูป PNG'; x.innerHTML = PNG_BTN;
+      b.insertAdjacentElement('afterend', x);
+    });
+    // การ์ด (info): ปุ่ม PNG ที่หัวการ์ด
+    root.querySelectorAll('article.card').forEach(function (c, i) {
+      if (c.classList.contains('op-card')) return;
+      var head = c.querySelector(':scope > .card-head');
+      if (!head || head.querySelector('[data-png-card]')) return;
+      if (!c.id) c.id = 'pngCard' + (i + 1);
+      var x = document.createElement('button');
+      x.type = 'button'; x.className = 'source-btn png-btn no-print'; x.setAttribute('data-png-card', c.id);
+      x.title = 'บันทึกการ์ดนี้เป็นรูป PNG'; x.innerHTML = PNG_BTN;
+      head.appendChild(x);
+    });
+    // แถว KPI
+    root.querySelectorAll('.kpi-grid').forEach(function (g, i) {
+      if (g.previousElementSibling && g.previousElementSibling.classList.contains('png-bar')) return;
+      if (!g.id) g.id = 'pngKpi' + (i + 1);
+      var bar = document.createElement('div');
+      bar.className = 'png-bar no-print';
+      bar.innerHTML = '<button type="button" class="source-btn png-btn" data-png-card="' + g.id + '" title="บันทึกการ์ดตัวเลขชุดนี้เป็นรูป PNG">' + PNG_BTN + '</button>';
+      g.insertAdjacentElement('beforebegin', bar);
+    });
+  }
+  function onPngClick(e) {
+    var b = e.target.closest('[data-png-card],[data-png-table]');
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var tid = b.getAttribute('data-png-table');
+    if (tid) {
+      var t = document.getElementById(tid);
+      var box = t && (t.closest('.data-table-box') || t.closest('article.card') || t.closest('.table-wrap') || t);
+      return exportPng(box, state.tab + '-' + tid, b);
+    }
+    var cid = b.getAttribute('data-png-card');
+    exportPng(document.getElementById(cid), state.tab + '-' + cid, b);
   }
 
   // ตารางมาตรการรายหมวด (แม่สะเรียง เทียบจังหวัด/เขต) พร้อมส่งออก Excel แบบตัวเลข
@@ -728,6 +798,9 @@
     $('fBase').addEventListener('change', function () { state.base = Number(this.value); renderAll(); });
     $('fPeriod').addEventListener('change', function () { state.period = this.value; syncFilters(); renderAll(); });
     $('content').addEventListener('click', function (e) { var b = e.target.closest('[data-xlsx]'); if (b) { e.preventDefault(); exportTable(b.getAttribute('data-xlsx')); } });
+    $('content').addEventListener('click', onPngClick, true);
+    var pngTimer = null;
+    new MutationObserver(function () { clearTimeout(pngTimer); pngTimer = setTimeout(addPngButtons, 120); }).observe($('content'), { childList: true, subtree: true });
     $('content').addEventListener('click', function (e) { var b = e.target.closest('[data-op]'); if (b) { e.preventDefault(); onePageAction(b.getAttribute('data-op')); } });
     $('homeBtn').addEventListener('click', goHome);
     $('homeFab').addEventListener('click', goHome);
